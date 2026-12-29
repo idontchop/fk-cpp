@@ -319,7 +319,7 @@ const io = {
   },
   pause: (ms = 1000) => player.quick ? undefined : new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); hurry = null; r(); } hurry = done; }),
   scene: name => room.show(name), changed: drawPlayer,
-  foe(m) { foe = m; $('#foe').hidden = !m; room.foe(m); if (m) { $('#foe b').textContent = m.name; $('#foe small').textContent = m.weapon; drawFoe(); } },
+  foe(m) { foe = m; $('#foe').hidden = !m; room.foe?.(m); if (m) { $('#foe b').textContent = m.name; $('#foe small').textContent = m.weapon; drawFoe(); } },
   async strike(by, hit, damage, how) {
     room.strike(by, hit, how); await io.pause(260);
     const target = by === 'you' ? 'foe' : 'you'; if (hit && (damage || how !== 'magic')) floatText(target, '-' + damage, how === 'special' ? 'big' : ''); else if (!hit && how !== 'magic') floatText(target, 'Miss', 'miss');

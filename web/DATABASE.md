@@ -153,7 +153,7 @@ Coins sent in a letter leave the sender when it is sent, and reach the other pla
 | `ANSI`, `trueansi`, `online`, `lognumber`, `num_log`, the BBS name, node and registration records | They describe the BBS, modem or files, not the game |
 | `stype`, `ltype`, `artype`, `shtype`, `compa` | Names and text that follow from the gear or companion |
 | `theif` | The [thief option](./README.md#ideas-for-later) isn't being ported |
-| `inactivity`, `newmessage`, `num_users` | Follow from `last_played_at`, unread rows and a count |
+| `inactivity`, `newmessage`, `num_users`, `num_spe` | Follow from `last_played_at`, unread rows and counts |
 | `weather` | Never changes in the original, so it has no effect |
 | `chat.log`, `rude.no` | Live chat needs [live characters](./README.md#other-players), which aren't scheduled |
 | `3rdparty.dat` | The add-ons aren't scheduled |
