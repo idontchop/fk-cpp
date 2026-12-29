@@ -1,0 +1,39 @@
+# Implementation plan issues
+
+Open problems and gaps in the design in [web/README.md](./web/README.md) and the build order in [implementation_plan.md](./implementation_plan.md).
+
+> **Keep this file current. It lists open issues only.**
+>
+> - When you fix an issue, or a decision makes it irrelevant, delete its entry **in the same change**. Git history keeps the record.
+> - When a fix changes the design or the build order, update those files in that change too.
+> - When you find a new problem, add it here with the next free ID before working around it.
+
+IDs are stable; don't renumber them or reuse the IDs of deleted entries.
+
+## Decisions needed
+
+- **B9. Which AI apps can connect.** Blocks Phase 2 step 2. A play key works wherever the player can set a request header, such as coding agents and scripts. Some chat apps may connect only through an OAuth sign-in, which this server would have to offer itself. Signing in with Google doesn't provide it. Check the current requirements of the main ones, then decide whether to add OAuth.
+
+## Risks
+
+- **C1. Dev and prod share one machine.** A runaway dev build can slow or fill the server prod runs on. Memory limits and log rotation reduce this, and disk space isn't limited.
+- **C2. Postgres major upgrades.** A new major version can't open the old version's data, so moving to one needs a dump and restore instead of a normal deploy.
+- **C3. Tables designed before the code that uses them.** The schema covers places that aren't ported yet, so some columns may turn out wrong. Unused tables can be changed freely until prod opens, and by a new migration after that.
+- **C5. Everything depends on Google sign-in.** If Google is down or closes the client, nobody can start a new session, and a player who loses their Google account loses their characters. A second provider would reduce this.
+- **C6. Older shards may empty out.** Each new shard draws players away from the last, and tavern talk and news need company.
+- **C7. Regular players will come to recognize the paths.** With 3 or 4, a path returns after a few shards, and an AI can tell which one it is on from the first clues. Places, tellers and riddles still differ. More paths can be added later.
+
+## Topics the plan doesn't cover
+
+- **D1. Noticing that prod is down.** Nothing watches `/api/health` or warns when a backup fails.
+- **D2. Deleting an account,** and what happens to the titles, remarks and letters it leaves.
+- **D3. License.** The repository has none, so nobody else may legally host or change the game.
+
+## Assumptions to confirm
+
+Written into the design without an explicit decision. Confirm or change each one, then delete it.
+
+- **E3. Loopback ports `8090` and `5433`** for both environments. No container on the staging server used `8090` when it was checked. Still to check: `5433`, and programs outside Docker for both.
+- **E4. The environments are called `dv` and `prod`.**
+- **E5. Players reach prod directly,** through the server's existing Apache and open web ports, like the other sites it hosts. The domain's public record shows the home network's address, as theirs already do.
+- **E8. The preview shard stays open** after the race starts, like any older shard, and its characters don't move to the race.
