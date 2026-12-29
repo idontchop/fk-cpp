@@ -36,6 +36,8 @@ A few things are different on purpose:
 - Leftover test code that gave every player ten spells in each fight is gone.
 - A bug that stopped spell costs from being read is fixed.
 - When you die, you can skip to the next day. The original disconnected you until tomorrow, and so will this once the server keeps the date.
+- There is no character creation yet. Everyone starts as the original's "Powerful" player.
+- The two fairies save you from your first death whenever it comes. In the original they came only during your first visit.
 - The thief option is left out. See [Ideas for later](#ideas-for-later).
 
 **Still to come,** once there is a server:
@@ -195,7 +197,7 @@ Three logins, created when an empty volume first starts:
 - **The server asks Google only who this is,** not for an email address, name or contacts. It stores Google's ID for the person and nothing else about them.
 - **The sign-in runs on the server,** with a one-time state, nonce and PKCE, and the server checks Google's answer itself.
 - **Sessions** are random tokens in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The database keeps only their hash, so there is no signing key to protect.
-- **Writes** must be JSON and come from the game's own address.
+- **Writes** must be JSON. Those made with the session cookie must also come from the game's own address.
 - **Sign-in is rate-limited** by address, which comes from Apache's header, trusted only from the proxy.
 
 ### Test accounts

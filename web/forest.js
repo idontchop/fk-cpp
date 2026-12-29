@@ -30,7 +30,7 @@ export function lands(d, r = random) {
 
 function honor(io, p, n) {
   p.honor = Math.max(-30000, Math.min(30000, p.honor + n));
-  io.say(`Your honor goes ${n < 0 ? 'down' : 'up'} ${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'} for this deed.`, n < 0 ? 'bad' : 'good');
+  io.say(`Your honor goes ${n < 0 ? 'down' : 'up'} ${Math.abs(n)} points for this deed.`, n < 0 ? 'bad' : 'good');
 }
 
 // monattack(), med3rd.cpp. True if the monster died. The "testing cuts" at the top of the original, which
@@ -44,7 +44,6 @@ export async function fight(io, p, kind, r = random) {
   let order = r(2) ? ['you', 'foe'] : ['foe', 'you'];
   if (seen) order = ['foe']; else if (sneaked) order = ['you'];
   if (sneaked) io.say(`You surprise an animal:  ${m.name}.`); else if (!seen) io.say(m.site);
-  if (seen && m.surpris) io.say(m.surpris);
   if (!seen && !sneaked) io.say('Long-range combat:', 'dim');
   for (const who of order) {
     if (who === 'foe') {
@@ -65,15 +64,16 @@ export async function fight(io, p, kind, r = random) {
       if (m.now < 1) return spoils(io, p, m, r);
     }
   }
+  if (seen && m.surpris) io.say(m.surpris);
 
   let resting = false; // lspe: no special attack two rounds running
-  const special = () => { // [damage, text] when the monster uses its special this round
+  const special = both => { // [damage, text] when the monster uses its special this round. Only Defend tries the second after the first.
     for (const [dmg, text] of [[m.special1, m.spe1], [m.special2, m.spe2]]) {
       if (!(dmg > 0)) continue;
       const roll = r(5);
-      if (resting) { resting = false; return null; }
-      if (roll === 0) { resting = true; return [dmg, text]; }
-      return null;
+      if (resting) resting = false;
+      else if (roll === 0) { resting = true; return [dmg, text]; }
+      if (!both) return null;
     }
     return null;
   };
@@ -86,7 +86,7 @@ export async function fight(io, p, kind, r = random) {
     if (theirs < 1) theirs = r(3) + 1;
 
     if (com === 'D') {
-      const sp = special();
+      const sp = special(true);
       if (sp) theirs = sp[0];
       io.say(sp ? sp[1] : m['hit' + (r(3) + 1)], 'foe');
       if (p.shield >= theirs) { io.say('You successfully block the attack.', 'good'); await io.strike('foe', false, 0); }
@@ -96,7 +96,8 @@ export async function fight(io, p, kind, r = random) {
 
     const iLand = lands(p.dex - m.dex, r), theyLand = lands(m.dex - p.dex, r), sp = special();
     if (sp) { io.say(sp[1], 'foe'); await them(sp[0], 'special'); }
-    for (const who of sp ? ['you'] : r(2) ? ['foe', 'you'] : ['you', 'foe']) {
+    const turns = sp ? ['you'] : r(2) ? ['foe', 'you'] : ['you', 'foe'];
+    for (const who of turns) {
       if (who === 'you') {
         const n = r(3);
         if (!iLand) {
@@ -108,10 +109,12 @@ export async function fight(io, p, kind, r = random) {
         if (m.now < 1) return spoils(io, p, m, r);
       } else {
         if (m.now <= m.run) {
-          if (r(3) === 0) { io.say('Your enemy gets fearful and takes off into the shadows.'); p.exp = Math.min(60000, p.exp + 10); io.changed(); return false; }
-          io.say('He tries to run but you throw him to the ground.', 'hit'); m.now--; await io.strike('you', true, 1);
-          if (m.now < 1) return spoils(io, p, m, r);
-          break; // costs both of you the rest of the round
+          for (let tries = turns[0] === 'foe' ? 2 : 1; tries > 0; tries--) { // going first, it tries again instead of your blow
+            if (r(3) === 0) { io.say('Your enemy gets fearful and takes off into the shadows.'); p.exp = Math.min(60000, p.exp + 10); io.changed(); return false; }
+            io.say('He tries to run but you throw him to the ground.', 'hit'); m.now--; await io.strike('you', true, 1);
+            if (m.now < 1) return spoils(io, p, m, r);
+          }
+          break;
         }
         if (theyLand) { io.say(m['hit' + (r(3) + 1)], 'foe'); await them(theirs); }
         else { io.say(m['miss' + (r(3) + 1)], 'dim'); await io.strike('foe', false, 0); }
@@ -162,7 +165,9 @@ async function turn(io, p) {
   if (p.hunger === 'D') { io.say('YOU ARE DYING OF HUNGER!', 'bad'); p.hitpts -= 2; io.changed(); await life(io, p); }
   if (p.turns < 1) { io.say('Sorry, no turns left.', 'bad'); return false; }
   if (p.forest < 1) { io.say('Sorry, no hunting turns left.', 'bad'); return false; }
-  p.forest--; p.turns--; io.changed(); return true;
+  p.forest--; p.turns--; io.changed();
+  if (p.turns > 0 && p.turns <= 5) io.say(`Warning: ${p.turns - 1} turns left!`, 'bad'); // one too few, as in the original
+  return true;
 }
 
 export function meet(p, r = random) { // which monster foresthunt() picks in Hayward
@@ -297,6 +302,7 @@ export async function forest(io, p, hunting) {
     }
   } catch (e) {
     if (!(e instanceof Dead)) throw e;
+    p.newp = false;
     await io.fallen('you');
     io.say('You fall to the ground.  Then you see your dead bloody body below you as you rise up.', 'bad');
     io.say('Sorry, you are dead.  Call back tomorrow.', 'bad');

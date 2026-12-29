@@ -40,6 +40,14 @@ test('a cornered animal can flee, which pays 10 experience', async () => {
   const { p, io, text } = setup(['A']);
   assert.equal(await fight(io, p, foe('Red Squirrel'), seq(1, 1, 0, 3, 0, 0, 0, 0, 0, 0)), false);
   assert.match(text(), /takes off into the shadows/); assert.equal(p.exp, 11); assert.equal(p.skins, 0);
+  // Going first, it gets a second try and you lose your blow: thrown down, then away.
+  const b = setup(['A']); assert.equal(await fight(b.io, b.p, { ...foe('Barney'), hit: 2, special1: 0 }, seq(1, 1, 0, /**/ 0, 0, 0, 0, 1, 1, 0)), false);
+  assert.deepEqual(b.hits.map(h => [h[0], h[2]]), [['you', 1]]); assert.match(b.text(), /throw him to the ground[^]*into the shadows/);
+});
+test('only Defend tries a second special after the first', async () => {
+  const twice = { ...foe('Barney'), special1: 5, spe1: 'one', special2: 6, spe2: 'two' };
+  const d = setup(['D', 'R']); await fight(d.io, d.p, twice, seq(1, 1, 0, /**/ 0, 0, 1, 0)); assert.equal(d.p.hitpts, 24);
+  const a = setup(['A', 'R']); await fight(a.io, a.p, twice, seq(1, 1, 0, /**/ 0, 0, 5, 4, 1, 0, 0, 0)); assert.doesNotMatch(a.text(), /one|two/);
 });
 test('people drop coins', async () => {
   const s = setup(['A'], { strength: 20, dex: 20 }); await fight(s.io, s.p, foe('IRS Agent')); assert.ok(s.p.coins >= 80 && s.p.coins <= 82);

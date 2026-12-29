@@ -34,7 +34,7 @@ Updates on **Monday, December 28**:
 - **Chose less in some places.** Players will sign in with Google, so there are no passwords to look after. The offline version goes away once accounts work. Fights between players can wait, and automated tests guard who can reach what, while the game rules stay free to change until the whole storyline exists.
 - **Chose one address for the whole game.** Prompt: "I don't like the idea of many endpoints". A door game has few things to ask for: what happened, and what can I do next. So every action will go to one address with its name in the body, instead of through GraphQL or dozens of endpoints.
 
-**What was verified:** 21 automated tests pass, including thousands of random fights that must end cleanly. The Tavern and the Forest were played in a browser, and a script played about a dozen game days without errors.
+**What was verified:** 22 automated tests pass, including thousands of random fights that must end cleanly. The Tavern and the Forest were played in a browser, and a script played about a dozen game days without errors.
 
 **What remains planned:** the server, accounts, saved progress and playing by AI. For now a character lives only in the browser it was made in. The other 11 places in Hayward can be visited but not entered.
 

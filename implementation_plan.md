@@ -79,8 +79,8 @@ Ends with a player signing in on two devices and finding the same character. The
 
 Ends with a player's own AI taking their daily turns without opening the site.
 
-1. **Play keys.** A signed-in player can create, name and revoke keys that play their character and do nothing else. See [Playing with an AI](./web/README.md#playing-with-an-ai).
-   - **Done when:** tests show a key can't change the account, make other keys or play another character, and a revoked key stops at once.
+1. **Play keys.** A signed-in player can create, name and revoke keys that play their characters and do nothing else. See [Playing with an AI](./web/README.md#playing-with-an-ai).
+   - **Done when:** tests show a key can't change the account, make other keys or play another account's character, and a revoked key stops at once.
 2. **Connect an AI.** An MCP server at `/mcp`, and a "Play with an AI" page with setup steps and an example prompt. Decide B9 first.
    - **Done when:** an AI that has only the page's instructions plays a full day's turns in the shard it was told to, and is told plainly when none are left.
 3. **While you were away.** A journal of what the character did, shown at the next visit, with the turns an AI played marked.

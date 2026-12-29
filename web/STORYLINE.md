@@ -72,7 +72,7 @@ None is needed to win, but each makes the last stages much easier.
 
 ### A final battle that was never connected
 
-`stryline.dat` holds an opponent the code never uses: **Guardian, "the protector of the right to be called winner"**, with 110 hit points and two special attacks of 50. Its description suggests it was meant to stand between the player and the king. Tiashi's master warns of an enemy whose "special attack will cripple you", which could mean Guardian or the Three-headed Dragon. Whether to add the fight is a choice for Phase 5.
+`stryline.dat` holds an opponent the code never uses: **Guardian, "the protector of the right to be called winner"**, with 110 hit points and two special attacks of 50. Its description suggests it was meant to stand between the player and the king. Tiashi's master warns of an enemy with "a special attack that will cripple you", which could mean Guardian or the Three-headed Dragon. Whether to add the fight is a choice for Phase 5.
 
 ### What the port has to settle
 

@@ -151,7 +151,7 @@ Coins sent in a letter leave the sender when it is sent, and reach the other pla
 | Original | Why |
 |---|---|
 | `ANSI`, `trueansi`, `online`, `lognumber`, `num_log`, the BBS name, node and registration records | They describe the BBS, modem or files, not the game |
-| `stype`, `ltype`, `artype`, `compa` | Names and text that follow from the gear or companion |
+| `stype`, `ltype`, `artype`, `shtype`, `compa` | Names and text that follow from the gear or companion |
 | `theif` | The [thief option](./README.md#ideas-for-later) isn't being ported |
 | `inactivity`, `newmessage`, `num_users` | Follow from `last_played_at`, unread rows and a count |
 | `weather` | Never changes in the original, so it has no effect |
