@@ -31,7 +31,7 @@ Verify each finding by tracing the code, or with a quick test when the PR isn't 
 | Rank | Use for |
 |---|---|
 | **High** | Lost or corrupted saves, a rule that plays differently from the original without saying so, a broken build or deploy, reading or changing another player's data, a leaked secret or server detail. Must fix before merge. |
-| **Medium** | Other security issues, bugs in less common paths, missing error handling, a migration that breaks rollback, duplicated logic, a missing test for a game or access rule. |
+| **Medium** | Other security issues, bugs in less common paths, missing error handling, a migration that breaks rollback, duplicated logic, a missing access test, a wrong game constant, a new address where an action would do, SQL outside `db/`. |
 | **Low** | Style, naming, small cleanups, minor performance, missing doc, plan or blog updates. |
 
 ## 3. Write the comments

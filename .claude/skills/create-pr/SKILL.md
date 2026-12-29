@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Prepare, review, push, open and verify a GitHub pull request in this repo. Runs review-and-fix before pushing, opens the PR with gh using Conventional Commits, a current-state summary and Model attribution, then waits for the verify check. Use whenever opening or updating a pull request from a local branch.
+description: Prepare, review, push, open and verify a GitHub pull request in this repo. Runs review-and-fix before pushing, opens the PR with gh using Conventional Commits, a current-state summary and Model attribution, then runs fk-verify through the jenkins skill. Use whenever opening or updating a pull request from a local branch.
 argument-hint: "[base ref, default origin/master]"
 ---
 
@@ -36,8 +36,8 @@ Uses only command-line `git` and the `gh` CLI.
 
 ## 4. Wait for the tests
 
-- Run `gh pr checks <n> --watch` in the background. On failure, read `gh run view <run id> --log-failed`, fix the first error, commit, push and repeat.
-- If the PR has no checks because the `verify` workflow doesn't exist yet (Foundation step 4 of the [plan](../../../implementation_plan.md)), run `npm test` and `npm run build` in `web/` and say in the report that only local checks ran.
+- Run the jenkins skill's [Verify a pushed change](../jenkins/SKILL.md#verify-a-pushed-change). On failure, fix the first error, commit, push and repeat until it passes.
+- If the `fk-verify` job doesn't exist yet (Foundation step 4 of the [plan](../../../implementation_plan.md)), run `npm test` and `npm run build` in `web/` and say in the report that only local checks ran.
 
 ## 5. Report
 

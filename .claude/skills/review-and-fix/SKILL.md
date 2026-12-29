@@ -15,7 +15,7 @@ Always start a new reviewer with a fresh context. Check available models and try
 - The base ref is the first argument, or `origin/master`. Run `git fetch origin` first.
 - Commit the work to review. Stop if there are uncommitted changes the user did not ask to include, or if `git log <base>..HEAD` is empty.
 - Write the change's goal in one or two sentences: what it should do and which plan step it advances, not how it was built.
-- List the checks: `npm test` and `npm run build` in `web/`. After the build, `git diff --exit-code hayward_modern.html` must be clean. List checks that need Docker as not runnable here; the pull request runs them.
+- List the checks: `npm test` and `npm run build` in `web/`. After the build, `git diff --exit-code hayward_modern.html` must be clean, while that file exists. List checks that need Docker as not runnable here; the pull request runs them.
 
 ## 2. Start the reviewer
 

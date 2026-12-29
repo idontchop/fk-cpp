@@ -8,7 +8,7 @@ This is a side project to practice working with AI agents. I intend to write vir
 
 ## The goal
 
-A free-to-play version of the game that runs in any browser and saves each player's progress on my home server.
+A free-to-play version of the game that runs in any browser and saves each player's progress on my home server. The first public shard will be a preview of Hayward, and the race to defeat the king starts once the whole quest is ported. Playing with an AI is welcome: the plan is to let your own AI take your daily turns without you opening the site.
 
 The server doesn't exist yet. The [implementation plan](../implementation_plan.md) has the order it's built in. For now, progress is saved only in the browser you play in, so it won't follow you to another device, and clearing your browser data erases it.
 
@@ -35,7 +35,19 @@ A few things are different on purpose:
 
 - Leftover test code that gave every player ten spells in each fight is gone.
 - A bug that stopped spell costs from being read is fixed.
-- When you die, you can skip to the next day. The original disconnected you until tomorrow.
+- When you die, you can skip to the next day. The original disconnected you until tomorrow, and so will this once the server keeps the date.
+- The thief option is left out. See [Ideas for later](#ideas-for-later).
+
+**Still to come,** once there is a server:
+
+- Winning no longer wipes everyone's character. It opens a new [shard](#shards).
+- The storyline varies from shard to shard.
+- The gem that kills the king returns to its hiding place if its finder dies, is removed or keeps it too long. The original left it with them for good.
+- Prices, points and other balance will be adjusted after people have played. Dying at once without armour, and having to defend against some attacks to live, will stay.
+
+## Ideas for later
+
+**Thieves.** The original had a thief option, with robberies played by moving around a little map. It isn't part of the browser game, but could be adapted later. The manual (`ans/fksysop.doc`) announced it for a coming version, with an "arcade or strategy type way of stealing things" in almost every building. The source kept here has only the start of it: `medrob.cpp` has the Thieves Guild menu, spying on other players and a list of thieves, and `write13.cpp` has seven opponents, including the Angry Mob. The robberies are unfinished and there is no map, so that part would need a new design. Raiding farms is separate and is still planned.
 
 ## Working on it
 
@@ -60,6 +72,24 @@ npm run build
 
 The rules are kept separate from the graphics and have their own tests, which should make it easier to run them on the server later.
 
+## Monsters
+
+**Planned, not built.** This is the design for the plan's [Easy monsters](../implementation_plan.md#browser-game) step. Today a monster is spread over the generated data, the model list in `clearing.js` and the fixed picks in `forest.js`.
+
+Each monster is one file in `web/monsters/`, holding plain data:
+
+| Part | Holds |
+|---|---|
+| Stats | Strength, dexterity, hit points, weapon, coins, skins and special attacks |
+| Text | What the player reads when it appears, hits, misses and surprises them |
+| Where | The places it appears, the skill levels that meet it there, and how common it is |
+| Look | A body type, such as `beast` or `person`, with size, colors and features |
+
+- **Originals stay original.** Their files name a record in a `.dat` file instead of repeating its stats and text.
+- **The look is data too,** so the rules still know nothing about graphics. A monster that needs its own shape, like the Warplant, names a model in `web/models/`. One with no look gets a plain body.
+- **Common or rare is a weight.** In Hayward a player at skill level 1 meets the Red Squirrel, the Red Rabbit or, twice as often, the Dwarf. From level 2, all 15 are equally likely. A new monster makes the others a little rarer, so it counts as a difference from the original.
+- **Tests check every file,** so a missing line or an impossible number is caught before anyone meets it.
+
 ## Server
 
 **Planned, not built.** This section and the ones below are the design the plan's steps follow.
@@ -74,8 +104,61 @@ One small [Fastify](https://fastify.dev) server on Node.js hosts the game and it
 |---|---|
 | `/` | The game |
 | `GET /api/health` | The running commit and whether the database answers |
-| `POST /api/register`, `/api/login`, `/api/logout` | Accounts |
-| `GET`, `PUT /api/player` | The signed-in player's character |
+| `GET /api/signin`, `/api/signin/callback` | Sign-in through Google |
+| `POST /api/test-accounts` | A [test account](#test-accounts). Dev only |
+| `POST /api` | Every [game action](#game-actions) |
+| `/mcp` | [AI players](#playing-with-an-ai) that connect through MCP |
+
+The addresses besides `POST /api` exist because something outside the game calls them.
+
+### Game actions
+
+The page and AIs send every game action to `POST /api`, with the action's name in the body:
+
+```json
+{ "action": "choose", "shard": 1, "moment": 42, "choice": "A" }
+```
+
+| Action | Does | Play key |
+|---|---|---|
+| `shards` | Lists the shards, with the account's characters and titles | Yes |
+| `start` | Starts a character in a shard | No |
+| `look` | Tells where the character is and what the choices are | Yes |
+| `choose` | Makes one of those choices | Yes |
+| `journal` | Reads what happened while the player was away | No |
+| `keys`, `key-create`, `key-revoke` | Manages play keys | No |
+| `signout` | Ends the session | No |
+
+- **Most features need no new action.** Shops, letters, news and tavern talk are places in the game, so they are played with `look` and `choose`.
+- **An action is one entry in a list:** its name, the shape of its input, whether a play key may use it, and the function that does the work. An action a key may use has to say so.
+- **The checks are written once,** before any action runs: who is calling, how often, and whether the input has the right shape. The input is checked with Fastify's own validator.
+- **Errors have a fixed code,** such as `{ "error": "stale_moment" }`, with a matching HTTP status. The page and AIs act on the code, never on the wording.
+
+  | Status | When |
+  |---|---|
+  | `400` | The input has the wrong shape, or the action doesn't exist |
+  | `401` | Not signed in, or the play key was revoked |
+  | `403` | A play key tried an action it may not use |
+  | `404` | The shard or character doesn't exist, or belongs to someone else |
+  | `409` | The moment has passed. The answer includes the current one |
+  | `429` | Too many requests |
+  | `500` | A fault in the server |
+
+- **The log records each action's name,** its result code and how long it took, because every call has the same address.
+- **Why not GraphQL:** it lets each screen pick its own data, but here every screen needs the same answer. It would add a library, limits on query size, and access checks in more places.
+
+### Code layout
+
+Each layer calls only the ones below it.
+
+| Folder in `web/server/` | Holds |
+|---|---|
+| `http/` | The addresses, sessions, limits and errors |
+| `actions/` | One file per game action: its entry in the list, and nothing else |
+| `services/` | What the actions do, such as playing a visit or running the reset |
+| `db/` | All SQL |
+
+The game rules stay in `web/`, outside these layers. Services call them, and they never call back except through `io`. On the page, one module, `web/api.js`, makes every request.
 
 ## Containers
 
@@ -90,18 +173,15 @@ Each environment runs **two containers** from one Compose file, on a private net
 - **A deploy replaces only `web`.** Postgres keeps running unless its own image or settings change.
 - **`web` doesn't run as root,** and both images are pinned by digest.
 - **Data** is in a named volume that only Postgres mounts.
-- **Passwords** are files in a directory on the server, one directory per environment, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only the `fk` password.
+- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only the `fk` password and the Google sign-in secret.
 
 ## Database
 
-| Table | Holds |
-|---|---|
-| `account` | ID, name, password hash, created date |
-| `session` | Hash of the session token, account, expiry |
-| `player` | One row per account: the character as JSON, a revision number, saved date |
-| `migration` | Which migrations have run |
+Postgres holds accounts, characters and everything players leave for each other. The [database schema](./DATABASE.md) lists every table and column.
 
-The character is stored as JSON because it gains fields with every place that is ported. Things other players see, such as mail, get their own tables.
+- **The whole schema is built at the start,** from what the original game stored. Each place that is ported finds its columns waiting, and the design is checked against the full game instead of one town.
+- **The character has real columns,** not one block of JSON, so the database refuses impossible values, and rankings and player fights can use them directly.
+- **Game data stays in files,** and each shard keeps a copy of the numbers it started with. The storyline is in the database, so surprises can be added without a release.
 
 Three logins, created when an empty volume first starts:
 
@@ -111,17 +191,126 @@ Three logins, created when an empty volume first starts:
 
 ## Accounts
 
-- **Name and password,** pending B2 in the [open issues](../implementation_plan_issues.md). Passwords are hashed with scrypt from Node's own crypto module.
+- **An account is required to play,** and players sign in with Google. There are no passwords to store, leak or reset. Another provider can be added later as one more row in `identity`.
+- **The server asks Google only who this is,** not for an email address, name or contacts. It stores Google's ID for the person and nothing else about them.
+- **The sign-in runs on the server,** with a one-time state, nonce and PKCE, and the server checks Google's answer itself.
 - **Sessions** are random tokens in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The database keeps only their hash, so there is no signing key to protect.
 - **Writes** must be JSON and come from the game's own address.
-- **Sign-in and registration are rate-limited** by address and by name. The address comes from Apache's header, trusted only from the proxy.
+- **Sign-in is rate-limited** by address, which comes from Apache's header, trusted only from the proxy.
+
+### Test accounts
+
+Agents and scripts can't complete a Google sign-in, so dev has one extra endpoint:
+
+```
+POST /api/test-accounts
+{ "name": "alice" }
+```
+
+It signs the caller in as the test account `alice`, creating it the first time, and sets the normal session cookie. From there everything works as for any other account.
+
+- **`name` is the only parameter:** 1 to 20 lowercase letters, digits or hyphens. Two names give two accounts, which is how tests check that one can't reach the other.
+- **It is off unless `TEST_ACCOUNTS=on`.** When off, the route isn't registered at all and answers `404`. Only dev and local servers turn it on.
+- **Prod is guarded twice.** The deploy script refuses the setting for `prod`, and prod's smoke checks fail unless the endpoint answers `404`.
+- **Test accounts can't be mistaken for real ones.** Their `identity` provider is `test`, so a name never matches a Google account.
+
+## Shards
+
+A shard is one copy of the world with its own characters, news, storyline and king.
+
+- **After signing in, a player chooses a shard,** and has one character in each. Every character gets its own full day of turns, and nothing carries over between shards.
+- **When a king falls, the next shard opens** and everyone can start fresh there. The winner keeps a title, shown wherever they play.
+- **Older shards stay open.** Everything still works except the last step of the quest, where the king is already dead.
+- **The first shard is a preview** with Hayward only and no king. The race starts with the shard after it, when the whole quest can be played.
+- **The numbers are fixed when a shard opens,** so rebalancing reaches only new shards. Code and bug fixes reach all of them. When a newly ported place brings new numbers, the deploy adds them to every shard, and never changes one a shard already has.
+- **Days work as in the original.** Unused turns are lost at night, death ends the day and costs the coins carried, and a character unused for 20 days is removed.
+
+## Storyline
+
+Each shard tells the king's quest a little differently, so neither a walkthrough nor an AI that has won before can simply repeat it. It varies on two levels:
+
+1. **The path** is one of 3 or 4 complete routes to the king, each written as a whole story. The original quest is the first, and is [written down step by step](./STORYLINE.md).
+2. **Inside a path,** the places things are hidden, who tells what, and the riddles are drawn from a pool. The order of the steps never changes.
+
+- **The pool is public, the draw is secret.** The variations are in this repository. Which ones a shard uses is drawn at random on the server.
+- **The pool lives in the database,** so a surprise can be added straight to it, for later shards or for a quiet corner of a running one. A part already drawn never changes.
+- **Every shard must be winnable.** Before one opens, a check walks its path and confirms that each item and clue can be reached before it is needed. A draw that fails is made again. Adding a surprise to a running shard runs the same check first.
+- **A new shard avoids the path of the one before it.**
 
 ## Saves
 
-- The browser loads the character at sign-in and saves after each change.
-- Every save carries the revision it started from. If another tab saved first, the server refuses it and the browser reloads the newer one.
+- **The server plays and stores the character.** The browser shows the game and sends choices, so there is no save to edit, and every device sees the same character.
 - **The server supplies the day,** so changing the computer's clock gives no extra hunts.
-- The server checks the shape and size of a save but can't tell whether the gold was earned. That needs [rules on the server](../implementation_plan.md#phase-3-rules-on-the-server), which come before anything players do to each other.
+- **Two open tabs play the same moment.** The first choice counts, and the other tab catches up.
+- **The offline game goes away** when sign-in arrives. Characters made in it can't be moved, because nothing shows how they were earned.
+
+## Other players
+
+At first players meet only through the traces they leave, as on a BBS with one phone line: tavern remarks, letters, news and rankings. There are no fights between players.
+
+Seeing each other live may come later. Three habits keep that possible without building any of it now:
+
+- **The server knows where every character is,** because it plays them all.
+- **Everything others could notice goes through one function,** with its shard and place. Today it writes news and logs. A live connection could later listen to the same function.
+- **The 3D scenes draw people from a list,** so the farmers in the tavern and another player are the same kind of thing.
+
+## Play by request
+
+A signed-in character is played through two [actions](#game-actions):
+
+- **`look`** tells where the character is, what just happened, their stats, and the choices on offer.
+- **`choose`** takes one of those choices, or typed text when asked, and answers with what happened next.
+
+How they work:
+
+- **The server's answer is a list of events in order,** followed by the choices, the character's stats, the seconds until the [reset](#the-nightly-reset) and the server's version. The events are the ones the rules already produce:
+
+  | Event | Means |
+  |---|---|
+  | `say` | A line of text, with its tone, such as good, bad or dim |
+  | `strike` | Someone attacks: who, whether it lands, the damage and the kind of attack |
+  | `scene` | The view changes to another place |
+  | `foe` | A monster appears or leaves |
+  | `fallen` | Someone dies |
+  | `pause` | A short wait on the page. An AI ignores it |
+
+- **The player's reply is either one of the choices or typed text,** when the game asks for some, as it does for a bar remark. Typed text has a length limit.
+- **Text alone is enough to play.** The page animates the events, and an AI reads only the text and choices. Nothing that matters may appear only as an animation.
+- **New kinds of event can be added.** A reader skips one it doesn't know.
+- **An outdated page reloads itself** when the server's version changes, as after a deploy. Everything is on the server, so the player comes back to the same moment.
+- **It is the original game's own shape:** some text, then a menu of letters. The 3D page draws it and an AI reads it.
+- **Each choice names the moment it answers,** a number that goes up by one each time. Sending the latest one again returns the same answer, so a retry never costs a turn. Anything else for a past moment is refused as `stale_moment`.
+- **Nothing is held only in memory.** The server stores the visit's random seed, its date and each choice before answering. After a restart it replays them to return to the same moment. The seed is never sent to anyone.
+- **Leaving doesn't end a fight.** Until the nightly reset, the player comes back to the same moment, and that character can do nothing else first.
+- **A fight still open at the [reset](#the-nightly-reset) is settled there.** The server chooses *Attack* every round until someone falls. It never runs, defends or uses magic, because those are the player's choices to make. The result counts like any other, death included, and the journal tells what happened.
+- **Then the new day starts.** The fight belongs to the day it began, so it is settled before turns, health and hunger are updated. Anything else left open, such as a menu, is closed without choosing for the player.
+- **A deploy that changes the rules** doesn't free anyone. The server replays the choices as far as they still fit, and the fight goes on from there.
+
+### The nightly reset
+
+The reset starts a new day in every shard at 4 a.m. server time, so nobody playing late in the evening is cut off. A countdown starts at 3:40.
+
+- **A game day runs from 4 a.m. to 4 a.m.** A hunt at 1 a.m. still uses the turns of the day before.
+- **The time zone is a setting,** because a container otherwise runs on UTC.
+- **The web server runs it,** and records each finished reset in the database. If it was down at 4 a.m., it catches up when it starts, before anyone can play. A lock and each character's own `game_day` keep a reset from being applied twice.
+- **Everyone playing sees the countdown,** in every place and menu.
+- **A player in a fight is also told what will happen:** the server will resolve the fight automatically, by attacking until it is over. The notice appears when the countdown starts, or at once if the fight begins during it.
+- **No live connection is needed.** Every answer from the server says how many seconds are left until the reset, so the page can start the countdown by itself, even if the player hasn't pressed anything for an hour. The computer's own clock isn't used.
+- **An AI gets the same** time and notice with each *look* and *choose*.
+- **At zero, the page asks for the new day** and shows how the fight ended. A choice that reaches the server before the reset counts. A later one is refused, and the answer shows the new day.
+
+## Playing with an AI
+
+The game welcomes AI players. It doesn't run or pay for any AI: players bring their own and set its schedule.
+
+- **A play key** lets an AI play the account's characters. The server stores only its hash. It can't change the account, and the player can revoke it at any time.
+- **An MCP server** at `/mcp` offers two tools, *look* and *choose*, over the same two actions. Anything that can call a web address can use `POST /api` directly, with the play key in the `Authorization` header.
+- **Same game, same limits.** An AI gets the text and choices a person gets, 10 hunts and 50 turns a day, and no hints about hidden places.
+- **Marked, not hidden.** AI and human players share the same shards and one ranking, and characters played through a key are shown as such.
+- **The varying storyline is what keeps it fair.** An AI never forgets a day, but it has to discover each shard like everyone else.
+- **Requests are limited per key,** and there is nothing to gain by asking faster.
+- **The journal** tells the player what happened while they were away.
+- **Player text is a risk to AIs.** A remark in the tavern could be written to trick another player's AI. It is sent apart from the game's own text, labeled as written by a player, and kept short. A play key can do nothing but play, so a tricked AI can lose only a day's turns and what the character carries.
 
 ## Environments
 
@@ -129,25 +318,61 @@ Both run on the staging server from one Compose file, behind the Apache that alr
 
 | | Dev | Prod |
 |---|---|---|
+| Address | `https://dv.farmersandkings.com` | `https://farmersandkings.com` |
 | Short name | `dv` | `prod` |
 | Compose project | `fk-dv` | `fk-prod` |
 | `web` bound on the host | `127.0.0.1:8090` | `127.0.0.2:8090` |
 | Data volume | `fk-dv_postgres-data` | `fk-prod_postgres-data` |
 | Gets | Any branch | A `master` build already running on dev |
 
-Only the server itself can reach the loopback addresses, so nothing bypasses Apache. Postgres isn't published on the host at all. Each container has a memory limit and rotated logs. Host names are open issue B1.
+Only the server itself can reach the loopback addresses, so nothing bypasses Apache. Postgres isn't published on the host at all. Each container has a memory limit and rotated logs. `www.farmersandkings.com` redirects to the main address.
+
+**Dev stays on the home network.** Its name isn't in public DNS; machines that use it map it to the server themselves.
+
+**Prod is public,** served directly by the same Apache. Until it opens to players, Apache allows only the home network, except for the path Let's Encrypt checks.
+
+**Certificates** come from Let's Encrypt through certbot, as they do for the server's other sites. Prod's are proved over HTTP. Dev's is proved through a DNS record, the way the server's other home-only names are.
 
 ## Deploying
 
-Jenkins deploys, and only when someone starts a job.
+Jenkins builds, tests and deploys, with three jobs:
 
-- **`fk-dv`** builds one image for the commit, pushes it to the server's local registry, deploys it to dev and runs the smoke checks.
-- **`fk-prod`** takes a successful `fk-dv` build of `master` and deploys the same image by digest. Promoting an older build is the rollback, which works because migrations stay compatible with the previous release.
+| Job | Pipeline | Starts |
+|---|---|---|
+| `fk-verify` | `deploy/jenkins/Jenkinsfile.verify` | By itself, for `master` and pull requests from this repository |
+| `fk-dv` | `Jenkinsfile` | By hand, for any branch (`master` by default) |
+| `fk-prod` | `deploy/jenkins/Jenkinsfile.prod` | By hand, for a green `fk-dv` build of `master` |
+
+- **One image per commit.** `scripts/build-deploy-image.sh` builds `fk/web`, tags it with the full commit, and pushes it to the server's local registry with an SBOM and provenance. An image that already exists for the commit is reused.
+- **Deploys use the image's digest,** never its tag. `fk-dv` archives the digest and the branch it was built from.
+- **`fk-prod` builds nothing.** It copies the digest from the chosen `fk-dv` build, and refuses one that failed or wasn't built from `master`. Starting the job is the approval.
+- **Promoting an older build is the rollback.** It works because migrations stay compatible with the previous release.
+- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of each container.
 - **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that Postgres isn't published on the host.
 
 ## Tests
 
-Pull requests are tested by GitHub Actions, which runs them on GitHub's machines. This repository is public, and a pull request from a stranger must not run code on the home server.
+- **Access is tested thoroughly:** who can sign in, whose characters an account or play key can reach, what happens after signing out or revoking a key, and that a choice can't be made twice.
+- **Game rules aren't locked down** until the full storyline exists and the direction is reassessed. Only constants, such as prices, odds and monster data, are checked, so rules can still change freely.
+- **Everything else** is checked by playing on dev and by the deploy's smoke checks.
+
+`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the image and Compose stack. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
+
+- **It runs on the separate worker machine,** never where the game is deployed.
+- **It never builds a pull request from a fork.** This repository is public, and that would run a stranger's code on the home network. The owner reads such a change first, then pushes it to a branch here.
+
+## Running the game
+
+The owner looks after the game with commands run inside the `web` container on the server, not with an admin page. A page with those powers would be one more thing to protect.
+
+| Command | Does |
+|---|---|
+| `npm run admin -- shard open` | Opens a shard |
+| `npm run admin -- reports` | Lists what players reported |
+| `npm run admin -- remark hide <id>` | Hides a remark |
+| `npm run admin -- story add <file>` | Adds a surprise to the storyline |
+
+They use the `fk` login like the server does, and print what they changed.
 
 ## Backups
 
@@ -159,7 +384,7 @@ This repository is public, so server details live in the home directory of the m
 
 | File | Holds |
 |---|---|
-| `~/.env.fk` | `JENKINS_URL`, `STAGING_SSH` (user and host), `FK_DV_URL`, `FK_PROD_URL` |
+| `~/.env.fk` | `JENKINS_URL`, `STAGING_SSH` (user and host) |
 | `~/.env.jenkins` | `JENKINS_USER`, `JENKINS_TOKEN` |
 
 The original C++ source is in the [folder above](../README.md).
