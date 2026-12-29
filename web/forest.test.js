@@ -47,7 +47,7 @@ test('a cornered animal can flee, which pays 10 experience', async () => {
 test('only Defend tries a second special after the first', async () => {
   const twice = { ...foe('Barney'), special1: 5, spe1: 'one', special2: 6, spe2: 'two' };
   const d = setup(['D', 'R']); await fight(d.io, d.p, twice, seq(1, 1, 0, /**/ 0, 0, 1, 0)); assert.equal(d.p.hitpts, 24);
-  const a = setup(['A', 'R']); await fight(a.io, a.p, twice, seq(1, 1, 0, /**/ 0, 0, 5, 4, 1, 0, 0, 0)); assert.doesNotMatch(a.text(), /one|two/);
+  const a = setup(['A', 'R']); await fight(a.io, a.p, twice, seq(1, 1, 0, /**/ 0, 0, 5, 4, 1, 0, 0, 0)); assert.ok(a.hits.every(h => h[3] !== 'special'));
 });
 test('people drop coins', async () => {
   const s = setup(['A'], { strength: 20, dex: 20 }); await fight(s.io, s.p, foe('IRS Agent')); assert.ok(s.p.coins >= 80 && s.p.coins <= 82);
