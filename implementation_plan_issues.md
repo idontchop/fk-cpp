@@ -33,7 +33,7 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 
 Written into the design without an explicit decision. Confirm or change each one, then delete it.
 
-- **E3. Loopback port `8090`** for both environments. It isn't used by any container on the staging server, and programs outside Docker haven't been checked.
+- **E3. Loopback ports `8090` and `5433`** for both environments. No container on the staging server used `8090` when it was checked. Still to check: `5433`, and programs outside Docker for both.
 - **E4. The environments are called `dv` and `prod`.**
 - **E5. Players reach prod directly,** through the server's existing Apache and open web ports, like the other sites it hosts. The domain's public record shows the home network's address, as theirs already do.
 - **E8. The preview shard stays open** after the race starts, like any older shard, and its characters don't move to the race.

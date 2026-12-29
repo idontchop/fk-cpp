@@ -168,7 +168,7 @@ Each environment runs **two containers** from one Compose file, on a private net
 
 | Service | Image | Reachable from |
 |---|---|---|
-| `postgres` | The official Postgres 17 image, unchanged | The private network only |
+| `postgres` | The official Postgres 17 image, unchanged | The private network, and the owner through an [SSH tunnel](#connecting-with-dbeaver) |
 | `web` | Node.js 26 with the server and the built game | Apache, through a loopback address |
 
 - **Startup:** Compose starts Postgres and waits until it is healthy, runs migrations once in a short-lived `migrate` container, then starts `web`. A failed migration stops the deploy.
@@ -185,11 +185,31 @@ Postgres holds accounts, characters and everything players leave for each other.
 - **The character has real columns,** not one block of JSON, so the database refuses impossible values, and rankings and player fights can use them directly.
 - **Game data stays in files,** and each shard keeps a copy of the numbers it started with. The storyline is in the database, so surprises can be added without a release.
 
-Three logins, created when an empty volume first starts:
+Four logins, created when an empty volume first starts:
 
 - **`fk_admin`** is Postgres's own administrator, used only for setup and backups.
 - **`fk_owner`** owns the tables and runs migrations. Only the `migrate` container has its password.
 - **`fk`** is what the server uses. It can read and write rows but not change tables.
+- **`fk_read`** is for looking at the data by hand. It can only read.
+
+### Connecting with DBeaver
+
+Each environment's Postgres is published on the server's loopback address, so no other machine can reach it directly. DBeaver on the owner's computer gets there through SSH:
+
+1. Create a PostgreSQL connection for the environment:
+
+   | | Dev | Prod |
+   |---|---|---|
+   | Host | `127.0.0.1` | `127.0.0.2` |
+   | Port | `5433` | `5433` |
+   | Database | `fk` | `fk` |
+   | Username | `fk_read` | `fk_read` |
+   | Password | From dev's `fk_read` password file | From prod's `fk_read` password file |
+
+2. On the **SSH** tab, turn on the tunnel and enter the server and user from `STAGING_SSH` in the [private settings](#private-settings), with the SSH key.
+3. Press **Test Connection**.
+
+The host is an address on the server, not on the owner's computer, because the tunnel ends there. Changes to player data go through the admin commands, not DBeaver.
 
 ## Accounts
 
@@ -324,10 +344,11 @@ Both run on the staging server from one Compose file, behind the Apache that alr
 | Short name | `dv` | `prod` |
 | Compose project | `fk-dv` | `fk-prod` |
 | `web` bound on the host | `127.0.0.1:8090` | `127.0.0.2:8090` |
+| `postgres` bound on the host | `127.0.0.1:5433` | `127.0.0.2:5433` |
 | Data volume | `fk-dv_postgres-data` | `fk-prod_postgres-data` |
 | Gets | Any branch | A `master` build already running on dev |
 
-Only the server itself can reach the loopback addresses, so nothing bypasses Apache. Postgres isn't published on the host at all. Each container has a memory limit and rotated logs. `www.farmersandkings.com` redirects to the main address.
+Only the server itself can reach the loopback addresses, so nothing bypasses Apache, and Postgres is reached from outside only [through SSH](#connecting-with-dbeaver). Each container has a memory limit and rotated logs. `www.farmersandkings.com` redirects to the main address.
 
 **Dev stays on the home network.** Its name isn't in public DNS; machines that use it map it to the server themselves.
 
@@ -350,7 +371,7 @@ Jenkins builds, tests and deploys, with three jobs:
 - **`fk-prod` builds nothing.** It copies the digest from the chosen `fk-dv` build, and refuses one that failed or wasn't built from `master`. Starting the job is the approval.
 - **Promoting an older build is the rollback.** It works because migrations stay compatible with the previous release.
 - **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of each container.
-- **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that Postgres isn't published on the host.
+- **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that `web` and Postgres are published only on the environment's loopback address.
 
 ## Tests
 
