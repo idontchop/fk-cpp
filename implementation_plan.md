@@ -52,7 +52,7 @@ Ends with two addresses that each serve the game from their own web server and P
    - the database password files for each environment, including `fk_read`, in `/srv/fk/<env>/secrets`, different in dev and prod
    - a Google sign-in client for each environment, with its secret in the same folder
    - the `fk-dv` and `fk-prod` Jenkins jobs
-   - the read-only `fk-docker` wrapper that the [ssh-docker skill](./.claude/skills/ssh-docker/SKILL.md) uses
+   - the read-only `fk-docker` wrapper that the [ssh-docker skill](./.agents/skills/ssh-docker/SKILL.md) uses
    - the [private settings](./web/README.md#private-settings) file on the development machine
    - **Done when:** the jenkins and ssh-docker skills pass their access checks.
 8. **Dev is live.** Run `fk-dv` from `master`.

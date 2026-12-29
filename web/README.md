@@ -61,6 +61,13 @@ npm test
 npm run build
 ```
 
+On Windows, also turn on Developer Mode and run this in each new clone, or `npm test` fails and Claude finds none of the [agent skills](../AGENTS.md#skills):
+
+```
+git config core.symlinks true
+git restore ../.claude/skills
+```
+
 `npm run build` writes `hayward_modern.html` in the folder above. After changing one of the original `.dat` files, run `npm run data` first.
 
 | File | What it does |

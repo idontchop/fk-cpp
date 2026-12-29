@@ -26,20 +26,22 @@ Rules for AI agents and contributors working in this repository. The design of t
 - **Branch from `master`,** named `<type>/<short-kebab-case-topic>`, such as `feat/player-saves` or `docs/server-plan`.
 - **Commit subjects and pull request titles are Conventional Commits:** `type(scope): summary`, scope optional.
 - **Commits an agent helped write credit it with a `Co-Authored-By` trailer** as the last line, naming the model that did the work, such as `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Pull request descriptions also include a `Model` section.
-- **Commit and push with command-line `git`, and open pull requests with the [create-pr skill](./.claude/skills/create-pr/SKILL.md).** Commit, push and merge only when asked.
+- **Commit and push with command-line `git`, and open pull requests with the [create-pr skill](./.agents/skills/create-pr/SKILL.md).** Commit, push and merge only when asked.
 
 ## Skills
 
+The skills are in `.agents/skills`, which Codex and Antigravity read. `.claude/skills` is a link to that folder, for Claude. Edit them only in `.agents/skills`, and word them for any agent. A clone on Windows needs [one setting](./web/README.md#working-on-it) for the link to work.
+
 | Skill | Use it to |
 |---|---|
-| [create-pr](./.claude/skills/create-pr/SKILL.md) | Review, push and open a pull request, then wait for its tests |
-| [review-and-fix](./.claude/skills/review-and-fix/SKILL.md) | Have a fresh reviewer check and fix local work before a push |
-| [review-pr](./.claude/skills/review-pr/SKILL.md) | Review a pull request and post ranked comments |
-| [review-security](./.claude/skills/review-security/SKILL.md) | Check accounts, saves, deployment and cheating |
-| [review-concise](./.claude/skills/review-concise/SKILL.md) | Trim excess code |
-| [check-pr-comments](./.claude/skills/check-pr-comments/SKILL.md) | Answer and fix review comments |
-| [jenkins](./.claude/skills/jenkins/SKILL.md) | Run pull request tests, deploy to dev, promote to prod, read a build |
-| [ssh-docker](./.claude/skills/ssh-docker/SKILL.md) | Read container status and logs on the staging server |
+| [create-pr](./.agents/skills/create-pr/SKILL.md) | Review, push and open a pull request, then wait for its tests |
+| [review-and-fix](./.agents/skills/review-and-fix/SKILL.md) | Have a fresh reviewer check and fix local work before a push |
+| [review-pr](./.agents/skills/review-pr/SKILL.md) | Review a pull request and post ranked comments |
+| [review-security](./.agents/skills/review-security/SKILL.md) | Check accounts, saves, deployment and cheating |
+| [review-concise](./.agents/skills/review-concise/SKILL.md) | Trim excess code |
+| [check-pr-comments](./.agents/skills/check-pr-comments/SKILL.md) | Answer and fix review comments |
+| [jenkins](./.agents/skills/jenkins/SKILL.md) | Run pull request tests, deploy to dev, promote to prod, read a build |
+| [ssh-docker](./.agents/skills/ssh-docker/SKILL.md) | Read container status and logs on the staging server |
 
 ## Code style
 
