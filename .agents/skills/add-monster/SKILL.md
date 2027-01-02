@@ -14,7 +14,7 @@ A monster is one file in `web/monsters/`. Read [Monsters](../../../web/README.md
 - **Stats:** start from the original monster closest to the idea, in `web/forest-data.js`. The comments in the new file give the originals' ranges.
 - **Text:** write in the original's voice: second person, present tense, one or two short sentences, a dry joke now and then. Give three different hits and three different misses. Everything that matters is in the text, because a player or an AI may see only that.
 - **Where:** new players are at skill level 1, so a monster that can kill them starts at level 2. Each original has a weight of 10. Use 5 or less unless asked for a common one.
-- **Look:** use `beast` or `person` with colors and features, all listed in `web/monster-check.js`. Only when neither can suggest the idea, draw a model in `web/models/<name>.js` like the ones there, facing +x, and name it with `look: { model: '<name>' }`.
+- **Look:** use `beast` or `person` with colors and features, all listed in `web/monster-check.js`. Only when neither can suggest the idea, write a model in `web/models/<name>.js` as a list of parts like the ones there, facing +x, and name it with `look: { model: '<name>' }`.
 
 Don't use a real person or a character someone else owns. The originals' names stay, but new ones aren't added. Never edit the stats or text of an original.
 

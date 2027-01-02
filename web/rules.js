@@ -49,7 +49,12 @@ export function gainExp(io, p, gain) {
   io.changed();
 }
 
-const YN = [['Y', 'Yes'], ['N', 'No']], yn = { enter: 'Y', cancel: 'N' };
+// Shows a menu again after every action, until something without an action is picked, and returns that. `first` runs before each.
+export async function stay(io, options, actions, first) {
+  for (;;) { first?.(); const com = await io.choose(options, { menu: true, cancel: 'L' }); if (!actions[com]) return com; await actions[com](); }
+}
+
+export const YN = [['Y', 'Yes'], ['N', 'No']]; const yn = { enter: 'Y', cancel: 'N' };
 
 // taverno()
 export async function meal(io, p, cost = MEAL) {
@@ -62,24 +67,22 @@ export async function meal(io, p, cost = MEAL) {
   p.coins -= cost; p.hunger = 'A'; io.changed();
 }
 
+const DRINKS = { T: { name: "Troll's Sweat", cost: SWEAT, filling: 8 + 20 }, D: { name: "Dragon's Blood", cost: BLOOD, filling: 600 } };
+async function order(io) {
+  io.say('"Need something refreshing, ehh?  What\'ll it be?"', 'bartender');
+  return DRINKS[await io.choose([...Object.entries(DRINKS).map(([k, { name, cost }]) => [k, name, cost]), [' ', 'Nothing']], { cancel: ' ' })];
+}
 // taverng(): `straight` is the Dragon's Blood menu entry, which skips the list and the confirmation
 export async function drink(io, p, straight) {
-  let cost = BLOOD, filling = 600;
+  const pick = straight ? DRINKS.D : await order(io); if (!pick) return;
+  if (p.coins < pick.cost) return io.say("Sorry, you can't afford it.", 'bad');
   if (!straight) {
-    io.say('"Need something refreshing, ehh?  What\'ll it be?"', 'bartender');
-    const pick = await io.choose([['T', "Troll's Sweat", SWEAT], ['D', "Dragon's Blood", BLOOD], [' ', 'Nothing']], { cancel: ' ' });
-    if (pick === 'T') { cost = SWEAT; filling = 8 + 20; } else if (pick !== 'D') return;
-  }
-  if (p.coins < cost) return io.say("Sorry, you can't afford it.", 'bad');
-  if (!straight) {
-    io.say(`You have ${p.coins} gold coins.  A drink cost ${cost} gold coins.  Do you still want a drink?`);
+    io.say(`You have ${p.coins} gold coins.  A drink cost ${pick.cost} gold coins.  Do you still want a drink?`);
     if (await io.choose(YN, yn) !== 'Y') return;
   }
   io.scene('drink');
   io.say('The drink soothes your throat as it goes down.  Although it makes you a little dizzy, you feel as though you have more energy.');
-  p.coins -= cost;
-  p.hitpts = p.hitpts >= p.totalhit - filling ? p.totalhit : p.hitpts + filling;
-  io.changed();
+  p.coins -= pick.cost; p.hitpts = Math.min(p.totalhit, p.hitpts + pick.filling); io.changed();
 }
 
 // tavlog(), med3rd.cpp: 2 experience for the first remark each day
@@ -138,15 +141,9 @@ async function bartender(io, p) {
 export async function tavern(io, p) {
   io.scene('room');
   io.say("You enter the Hayward Farmer's Tavern.  The tavern is basically one large room.  A long wooden bar spans the far wall and many round tables fill the hardwood floor.  The tavern doesn't seem like it does a booming business, but it definitely isn't on the verge of backruptcy.");
-  for (;;) {
-    const com = await io.choose([['J', 'Join conversation at bar'], ['T', 'Talk to the Bartender'], ['O', 'Order a meal', MEAL], ['G', 'Get a drink'], ['H', "Down some Dragon's Blood", BLOOD], ['S', 'Sit down at a table'], ['B', 'Back door to forest'], ['L', 'Leave']], { menu: true, cancel: 'L' });
-    if (com === 'L' || com === 'B') return com;
-    if (com !== 'S') io.scene('bar');
-    if (com === 'J') await conversation(io, p);
-    if (com === 'T') await bartender(io, p);
-    if (com === 'O') await meal(io, p);
-    if (com === 'G') await drink(io, p, false);
-    if (com === 'H') await drink(io, p, true);
-    if (com === 'S') { await patrons(io); io.scene('room'); }
-  }
+  const atBar = visit => () => { io.scene('bar'); return visit(); };
+  return stay(io, [['J', 'Join conversation at bar'], ['T', 'Talk to the Bartender'], ['O', 'Order a meal', MEAL], ['G', 'Get a drink'], ['H', "Down some Dragon's Blood", BLOOD], ['S', 'Sit down at a table'], ['B', 'Back door to forest'], ['L', 'Leave']], {
+    J: atBar(() => conversation(io, p)), T: atBar(() => bartender(io, p)), O: atBar(() => meal(io, p)), G: atBar(() => drink(io, p, false)), H: atBar(() => drink(io, p, true)),
+    S: async () => { await patrons(io); io.scene('room'); },
+  });
 }
