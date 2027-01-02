@@ -41,3 +41,4 @@ Written into the design without an explicit decision. Confirm or change each one
 - **E5. Players reach prod directly,** through the server's existing Apache and open web ports, like the other sites it hosts. The domain's public record shows the home network's address, as theirs already do.
 - **E8. The preview shard stays open** after the race starts, like any older shard, and its characters don't move to the race.
 - **E9. Containers can reach the server's MySQL** at `host.docker.internal`, and appear there with an address in `172.16.0.0/12`. That needs MySQL to listen on more than one address and the firewall to allow it. MySQL's `bind_address` shows the first.
+- **E10. The container networks `172.31.90.0/28` and `172.31.91.0/28` are free** on the staging server. `docker network inspect` and `ip route` there show what is taken.

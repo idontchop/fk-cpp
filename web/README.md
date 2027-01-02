@@ -199,10 +199,18 @@ The game rules stay in `web/`, outside these layers. Services call them, and the
 Each environment runs **one container**, `web`, from one Compose file: Node.js 26 with the server and the built game. Apache reaches it through a loopback address. The [database](#database) is the MySQL server already running on the staging server, outside Docker.
 
 - **Startup:** Compose runs migrations once in a short-lived `migrate` container, then starts `web`. A failed migration stops the deploy.
-- **Reaching MySQL:** the containers use the name `host.docker.internal`, which Compose maps to the server itself, so no address is written in this repository. Their network has a fixed range inside `172.16.0.0/12`, because the game's logins work only from there.
-- **`web` doesn't run as root,** and its image is pinned by digest.
+- **Reaching MySQL:** the containers use the name `host.docker.internal`, which Compose maps to the server itself, so no address is written in this repository. Their network has a [fixed range](#environments) inside `172.16.0.0/12`, because the game's logins work only from there.
+- **The containers don't run as root.** They use user and group `10001`, can't write to their own files, and have no extra privileges. The images they are built from are pinned by digest.
 - **Nothing is stored in a container,** so replacing one loses nothing.
-- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only its own database password and the Google sign-in secret.
+- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, each named after its login and mounted through Compose `secrets:`. They belong to `root` and group `10001` with mode `640`, because the containers must be able to read them. They are never in the repository, an environment variable or an image. `web` gets only its own database password and the Google sign-in secret.
+
+| File in `deploy/` | Is |
+|---|---|
+| `Dockerfile` | The image. `Dockerfile.dockerignore` lets only `web/` into the build |
+| `compose.yaml` | The stack, for either environment. Its comments list the settings |
+| `compose.test.yaml` | A throwaway MySQL for checking the stack |
+
+`scripts/check-stack.sh` builds the image, starts the stack with the throwaway MySQL, checks what this section promises and removes it all again. It needs Docker, and doesn't touch a running environment.
 
 ## Database
 
@@ -373,6 +381,7 @@ Both run on the staging server from one Compose file, behind the Apache that alr
 | Short name | `dv` | `prod` |
 | Compose project | `fk-dv` | `fk-prod` |
 | `web` bound on the host | `127.0.0.1:8090` | `127.0.0.2:8090` |
+| Container network | `172.31.90.0/28` | `172.31.91.0/28` |
 | Database | `fk_dv` | `fk_prod` |
 | Gets | Any branch | A `master` build already running on dev |
 
