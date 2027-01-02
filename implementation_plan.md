@@ -21,7 +21,7 @@ The order the browser version of Farmers and Kings is built in, and how far it h
 1. **Hayward in 3D. Done.** The town can be walked around, and each place has its original letter.
 2. **Tavern. Done.** Meals, drinks, conversation, the bartender and the farmers, with tests.
 3. **Forest. Done.** Hunting, combat, magic, death and the hidden places, with tests.
-4. **Easy monsters.** Adding a monster means adding one file. It doesn't depend on the server, so it can be built at any time, and it is best done before another place needs monsters. See [Monsters](./web/README.md#monsters).
+4. **Easy monsters. Done.** Adding a monster means adding one file. It doesn't depend on the server, so it can be built at any time, and it is best done before another place needs monsters. See [Monsters](./web/README.md#monsters).
    - Give every monster a file in `web/monsters/`, and move the 15 originals over. Their stats and text still come from the `.dat` files.
    - Replace the fixed picks in `meet()` with each monster's own list of where it appears.
    - Add `npm run monster -- "Cave Troll"`, which writes a new file to fill in, and `npm run monsters`, which opens a page showing every monster with its stats and how often a player of each skill level beats it.

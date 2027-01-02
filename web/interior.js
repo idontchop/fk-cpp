@@ -1,15 +1,12 @@
 // The tavern room: "one large room, a long wooden bar spans the far wall and many round tables fill the hardwood floor".
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { person, solid } from './kit.js';
 
-export function buildInterior({ Kit, person, flat, capture }) {
+export function buildInterior() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a100b');
   const camera = new THREE.PerspectiveCamera(40, 1, .1, 80);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const mesh = draw => { const [solid, glow] = capture(() => draw(new Kit(0, 0, 0, 0))); const g = new THREE.Group();
-    if (solid.length) { const m = new THREE.Mesh(mergeGeometries(solid), flat()); m.castShadow = m.receiveShadow = true; g.add(m); }
-    if (glow.length) g.add(new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ vertexColors: true })));
-    scene.add(g); return g; };
+  const mesh = draw => { const g = solid(draw); scene.add(g); return g; };
   const mug = (k, x, y, z, c = '#b98046') => k.cyl(c, .13, .12, .3, x, y, z, 9).cyl('#f6ead0', .12, .12, .05, x, y + .29, z, 9).box(c, .1, .16, .05, x + .16, y + .07, z);
   const stool = (k, x, z) => { k.cyl('#8a5a34', .34, .34, .1, x, .62, z, 12); for (const [a, b] of [[.2, .2], [-.2, .2], [.2, -.2], [-.2, -.2]]) k.box('#5b3a22', .08, .62, .08, x + a, 0, z + b); };
   const table = (k, x, z) => { k.cyl('#a06a3c', 1.15, 1.15, .13, x, 1, z, 20).cyl('#7a4c29', 1.18, 1.18, .06, x, .96, z, 20).cyl('#5b3a22', .16, .22, 1, x, 0, z, 8).cyl('#5b3a22', .6, .7, .12, x, 0, z, 8); };

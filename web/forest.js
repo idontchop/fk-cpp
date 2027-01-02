@@ -3,7 +3,8 @@
 //   io.foe(monster | null)            show or clear the enemy; its `now` field is current hit points
 //   io.strike(by, hit, damage, how)   by: you | foe    how: undefined | special | shot | magic
 //   io.fallen(who)                    you | foe
-import { hayward, hayward2, spells } from './forest-data.js';
+import { spells } from './forest-data.js';
+import { MONSTERS, encounters } from './monsters.js';
 import { gainExp, night } from './rules.js';
 
 const random = n => Math.floor(Math.random() * n), half = n => Math.trunc(n / 2);
@@ -170,10 +171,12 @@ async function turn(io, p) {
   return true;
 }
 
-export function meet(p, r = random) { // which monster foresthunt() picks in Hayward
-  if (p.newp) return hayward[3];
-  if (p.skill === 1) return hayward[[3, 4, 8, 8][r(4)]];
-  return r(3) === 1 ? hayward2[r(5)] : hayward[r(10)];
+// foresthunt(), medival.cpp. A new player always meets the squirrel the horseman warned about.
+export function meet(p, r = random, place = 'Hayward Forest') {
+  if (p.newp) return MONSTERS.find(m => m.name === 'Red Squirrel');
+  const all = encounters(place, p.skill);
+  let roll = r(all.reduce((sum, e) => sum + e.weight, 0));
+  return all.find(e => (roll -= e.weight) < 0).monster;
 }
 
 const HORSEMAN = ['As you approach the forest, an armoured man on a horse races out of the shadows.  You draw your weapon as the horseman slows to a trot and heads towards you.  "Lay down your weapon, I am not a threat."  he says.  You hesitate, but decide to go ahead.  You sheath your weapon but leave it unstrapped.',

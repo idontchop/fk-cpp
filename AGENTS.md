@@ -40,6 +40,7 @@ The skills are in `.agents/skills`, which Codex and Antigravity read. `.claude/s
 | [review-security](./.agents/skills/review-security/SKILL.md) | Check accounts, saves, deployment and cheating |
 | [review-concise](./.agents/skills/review-concise/SKILL.md) | Trim excess code |
 | [check-pr-comments](./.agents/skills/check-pr-comments/SKILL.md) | Answer and fix review comments |
+| [add-monster](./.agents/skills/add-monster/SKILL.md) | Turn a one-line idea into a playable monster |
 | [jenkins](./.agents/skills/jenkins/SKILL.md) | Run pull request tests, deploy to dev, promote to prod, read a build |
 | [ssh-docker](./.agents/skills/ssh-docker/SKILL.md) | Read container status and logs on the staging server |
 
