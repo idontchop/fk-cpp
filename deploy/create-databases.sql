@@ -1,5 +1,5 @@
 -- Creates the game's databases and logins on the staging server's MySQL. Run once, as a MySQL administrator:
---   sudo mysql --table < create-databases.sql
+--   mysql -u root -p --table < create-databases.sql
 -- MySQL makes up each password and prints it once. Save each in its file under /srv/fk/<env>/secrets.
 -- If a login already exists, this stops there and changes no password.
 

@@ -1,6 +1,6 @@
 # Database schema
 
-The whole schema for the browser version, designed from what the original game stored. **Planned, not built.** Foundation step 2 of the [plan](../implementation_plan.md) creates every table here, including those that only later phases fill. How it is hosted and who may change it is in the [design](./README.md#database).
+The whole schema for the browser version, designed from what the original game stored. The [migrations](./server/migrations/) create every table here, including those that only later phases of the [plan](../implementation_plan.md) fill. Nothing uses them yet. How it is hosted and who may change it is in the [design](./README.md#database).
 
 ```mermaid
 erDiagram
@@ -14,6 +14,7 @@ erDiagram
   story_path |o--o{ story_part : "has its own"
   shard ||--o{ shard_story : "is told through"
   story_part ||--o{ shard_story : "is drawn into"
+  player ||--o{ player_spell : knows
   player ||--o{ quest_step : "has reached"
   player ||--o{ visit : plays
   visit ||--o{ choice : "is made of"
@@ -28,11 +29,12 @@ erDiagram
 ## Rules
 
 - **Every value of a character has its own column,** with a type and limits, so a mistake fails instead of being saved. JSON is used only for a shard's numbers, story content and the last answer sent.
-- **IDs** are UUIDs in `BINARY(16)`, except numbered rows that never leave the server. Hashes are `BINARY(32)`. Times are `DATETIME(3)` in UTC. A game day is a `DATE`: the one it began on, at [4 a.m.](./README.md#the-nightly-reset)
+- **IDs** are UUIDs in `BINARY(16)`, except shards and rows that never leave the server, which are numbered. Hashes are `BINARY(32)`. Times are `DATETIME(3)` in UTC. A game day is a `DATE`: the one it began on, at [4 a.m.](./README.md#the-nightly-reset)
 - **Game data isn't in the database.** Monsters, weapons, spells, practical jokes and ordinary dialogue are files in the repository. Tables hold only their short names. The exception is the [storyline](#storyline), which can grow without a release.
-- **Limits come from the original,** such as 60,000 coins or 10 spells, and are `CHECK` constraints.
+- **Limits come from the original,** such as 60,000 coins or 10 spells, and are `CHECK` constraints. Where the original's own rules go further on purpose, so does the limit: hit points can be doubled to 400.
 - **Tables are InnoDB,** which has transactions and foreign keys. Text is `utf8mb4` and compared ignoring case and accents, so `Jose` and `José` are the same name. `identity.subject` is compared exactly, so two people's IDs never match.
 - **"Only one" rules that depend on a state,** such as one open visit per player, use a generated column that is empty when the rule doesn't apply, with a unique index. MySQL has no partial indexes.
+- **Removing a character** removes what belongs to it, such as its visits and remarks. News and sent letters stay without its name, because a letter may still hold coins.
 - **Text from players** is stored as typed, with a length limit, and is never treated as HTML.
 
 ## Accounts
@@ -91,15 +93,19 @@ One row per account in each shard, from `player_info` and `info2`. The name is c
 | Ability | `strength`, `dexterity`, `aim`, `skill`, `experience`, `training_points`, `honor`, `kills` |
 | Health | `hit_points`, `max_hit_points`, `hunger` |
 | Money | `coins`, `hole_coins` (kept in the Treasure Hole or bank) |
-| Gear | `short_weapon`, `long_weapon`, `ammo`, `armour`, `shield` |
+| Gear | `short_weapon`, `long_weapon`, `armour`, `shield` (short names, empty when there is none), `ammo` |
 | Goods | `fish`, `skins`, `meat`, `bread`, `dragon_scales`, `horse`, `fur_suit`, `undead_scarab` |
-| Magic | `magic`, `max_magic`, `spells` (up to 10, in the order learned) |
-| Companion | `companion`, `companion_attack` |
+| Magic | `magic`, `max_magic` |
+| Companion | `companion`, `companion_attack` (-1 after one was sent away or turned down, so Sheena doesn't ask again) |
 | Left today | `turns_left`, `hunts_left`, `fishing_left`, `mountains_left`, `farm_raids_left`, `player_fights_left`, `jokes_left`, `well_visited`, `talked_today` |
 | First steps | `first_hunt_done`, `fairies_used` |
 | Preferences | `quick_fights` |
 | Requests | `moment` (goes up with every choice), `last_answer` (JSON, returned again if the same choice is retried) |
 | Time | `game_day` (last nightly update applied), `created_at`, `last_played_at`, `last_ai_play_at` (for the AI mark) |
+
+### Spells
+
+`player_spell` (`player_id`, `slot`, `spell`) holds the spells a player knows, in slots 1 to 10 in the order learned.
 
 ### Quest steps
 
@@ -143,7 +149,7 @@ Coins sent in a letter leave the sender when it is sent, and reach the other pla
 
 `migration` (`number`, `name`, `applied_at`) lists the migrations that have run.
 
-MySQL saves each table change at once and can't undo it, so a migration that fails partway leaves its first changes behind. Each one therefore checks what is already there, and running it again finishes the job. A named lock (`GET_LOCK`) keeps two from running together. Its name includes the database's, because every database on the server shares the same lock names.
+MySQL saves each table change at once and can't undo it, so a migration that fails partway leaves its first changes behind. Running it again has to finish the job, so a file holds either `CREATE TABLE IF NOT EXISTS` statements or one single change. A test checks this. A named lock (`GET_LOCK`) keeps two from running together. Its name includes the database's, because every database on the server shares the same lock names.
 
 ## Changing it
 

@@ -14,6 +14,8 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 
 - **B9. Which AI apps can connect.** Blocks Phase 2 step 2. A play key works wherever the player can set a request header, such as coding agents and scripts. Some chat apps may connect only through an OAuth sign-in, which this server would have to offer itself. Signing in with Google doesn't provide it. Check the current requirements of the main ones, then decide whether to add OAuth.
 
+- **B10. Two values the original lets grow past its own limits.** Settle before the shops are ported. Each White Sword bought adds 1 strength (`buyweapons`), and it can be sold and bought again, while the check in `med3rd.cpp` and the database stop at 22. Buying fish at the market adds meat (`marketbuy`) without looking at how much is carried, while the limit is 10. Stop at the limit, or raise it. Otherwise the save is refused.
+
 ## Risks
 
 - **C1. Dev and prod share one machine.** A runaway dev build can slow or fill the server prod runs on. Memory limits and log rotation reduce this, and disk space isn't limited.
