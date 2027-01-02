@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { forest, fight, lands, meet } from './forest.js';
 import { newPlayer, maintain, load } from './rules.js';
 import { hayward, hayward2, spells } from './forest-data.js';
-const foe = n => [...hayward, ...hayward2].find(m => m.name === n);
+import { MONSTERS, encounters } from './monsters.js';
+const foe = n => MONSTERS.find(m => m.name === n);
 function setup(keys, over = {}) {
   const p = { ...newPlayer(0), fairies: false, newp: false, ...over }, said = [], hits = []; keys = [...keys];
   const io = { say: t => { assert.ok(t); said.push(t); }, pause() {}, scene() {}, changed() {}, foe(m) { io.m = m ?? io.m; }, strike: (...a) => { hits.push(a); }, fallen() {},
@@ -65,9 +66,11 @@ test('death: fairies once, then lose your coins and wake in the fields', async (
 });
 test('ten hunts a day', async () => { const s = setup(['H', ...'C'.repeat(1), 'L', 'L'], { forest: 0 }); await forest(s.io, s.p); assert.match(s.text(), /no hunting turns left/); assert.equal(s.p.turns, 50);
   s.p.hitpts = 3; maintain(s.p, 1); assert.equal(s.p.forest, 10); assert.equal(s.p.hitpts, 30); });
-test('beginners only meet squirrels, rabbits and dwarves; the first is a squirrel', () => {
+test('the first monster is a squirrel, and the roll covers everyone at a level', () => {
   assert.equal(meet({ newp: true }).name, 'Red Squirrel');
-  assert.deepEqual([...new Set([0, 1, 2, 3].map(i => meet({ skill: 1 }, () => i).name))], ['Red Squirrel', 'Red Rabbit', 'Dwarf']);
+  for (const skill of [1, 2, 25]) { let total; meet({ skill }, n => { total = n; return 0; });
+    const met = {}; for (let i = 0; i < total; i++) { const { name } = meet({ skill }, () => i); met[name] = (met[name] ?? 0) + 1; }
+    assert.deepEqual(met, Object.fromEntries(encounters('Hayward Forest', skill).map(e => [e.monster.name, e.weight]))); }
 });
 test('hidden places teach magic', async () => {
   const s = setup(['H', 'H', 'A', 'L', 'T', 'Y', 'M', 'G', 'Y', 'Destiny', 'L', 'L', 'L'], { skill: 3, exp: 250 }); await forest(s.io, s.p);
@@ -79,6 +82,6 @@ test('treasure hole and healing well', async () => {
 });
 test('old saves keep the bar talk only', () => { const p = load({ v: 1, day: 0, strength: 12, dia: 'milady', log: [['a', 'b']] }, 5); assert.equal(p.strength, 3); assert.equal(p.dia, 'milady'); assert.deepEqual(p.log, [['a', 'b']]); });
 test('thousands of random fights always end cleanly', async () => {
-  let won = 0; for (let i = 0; i < 5000; i++) { const m = [...hayward, ...hayward2][i % 15], s = setup(['A'], { spells: [] });
+  let won = 0; for (let i = 0; i < 5000; i++) { const m = MONSTERS[i % MONSTERS.length], s = setup(['A'], { spells: [] });
     try { if (await fight(s.io, s.p, m)) won++; } catch { assert.equal(s.p.hitpts, 0); } assert.ok(s.p.hitpts >= 0 && s.p.coins >= 40); } assert.ok(won > 500 && won < 5000);
 });

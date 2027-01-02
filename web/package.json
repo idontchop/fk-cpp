@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test",
-    "data": "node data.mjs"
+    "data": "node data.mjs",
+    "monster": "node new-monster.mjs",
+    "monsters": "node monsters-page.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
