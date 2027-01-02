@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Builds the image, runs the whole stack with a throwaway MySQL, and checks that it behaves as web/README.md says. Needs Docker with Compose, and removes what it made.
 #   scripts/check-stack.sh [image]     with an image, checks that one instead of building
+# Run one at a time on a machine, because the project, address and network are always the same.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows would rewrite the container's paths
 
-PROJECT=fk-check BROKEN=fk/web:check-broken COMMIT=$(git rev-parse HEAD)
+PROJECT=fk-check BROKEN=fk/web:check-broken COMMIT=$(git rev-parse HEAD) BUILT=
 TEMP=$(mktemp -d); if command -v cygpath >/dev/null; then TEMP=$(cygpath -m "$TEMP"); fi
 export FK_ENV=dv FK_IMAGE=${1:-fk/web:check} FK_BIND=${FK_BIND:-127.0.0.3} FK_SUBNET=${FK_SUBNET:-172.31.99.0/28} FK_SECRETS=$TEMP
 compose() { docker compose -p "$PROJECT" -f deploy/compose.yaml -f deploy/compose.test.yaml "$@"; }
@@ -16,15 +17,15 @@ wait_for() { local what=$1; shift; for _ in $(seq 60); do if "$@" >/dev/null 2>&
 healthy() { curl -fsS "http://$FK_BIND:8090/api/health"; }
 clean() {
   local code=$?
-  if [ "$code" != 0 ]; then compose logs --tail 100 migrate web || true; fi
+  if [ "$code" != 0 ]; then compose logs --tail 100 || true; fi
   compose down --volumes --timeout 5 >/dev/null 2>&1 || true
-  docker image rm "$BROKEN" >/dev/null 2>&1 || true
+  docker image rm "$BROKEN" ${BUILT:+"$BUILT"} >/dev/null 2>&1 || true
   rm -rf "$TEMP"; exit "$code"
 }
 trap clean EXIT
 touch "$TEMP/fk_dv" "$TEMP/fk_dv_owner" # Compose wants them to exist before the first start
 
-if [ $# = 0 ]; then docker build -f deploy/Dockerfile --build-arg COMMIT="$COMMIT" -t "$FK_IMAGE" .; fi
+if [ $# = 0 ]; then docker build -f deploy/Dockerfile --build-arg COMMIT="$COMMIT" -t "$FK_IMAGE" .; BUILT=$FK_IMAGE; fi
 
 compose up -d mysql
 wait_for 'starting MySQL' compose exec -T mysql mysqladmin ping -h 127.0.0.1 --silent

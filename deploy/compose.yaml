@@ -37,7 +37,7 @@ services:
     secrets: [database]
     ports: ["${FK_BIND:?}:8090:8090"]
     restart: unless-stopped
-    stop_grace_period: 15s # a database check may take 10
+    stop_grace_period: 15s # a database check may take 12
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 15s
