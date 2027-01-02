@@ -48,7 +48,10 @@ The skills are in `.agents/skills`, which Codex and Antigravity read. `.claude/s
 
 - **Plain JavaScript modules,** no TypeScript and no UI framework. Add a dependency only when it replaces real work, and say why in the pull request.
 - **Rules stay free of graphics, network and storage.** They take the `io` object and a random source as arguments, so the same module runs on the server and in tests.
-- **Prefer declarative code where it fits,** and keep single-statement guards on one line.
+- **Describe things as data, and keep the code that reads it small.** Buildings, rooms, monsters, menus, prices and attacks are lists or objects.
+- **Build values with `map`, `filter` and similar,** not by changing a variable in a loop.
+- **Loops are fine for steps that must happen in order,** such as fight rounds, migrations and animation frames.
+- **Keep single-statement guards on one line.**
 - **Small, single-purpose functions.** Extract shared logic instead of repeating it (DRY), and split a module that grows several responsibilities.
 - **Comments say why, not what.** Naming the original C++ function is a good reason for one.
 - **Docs describe the current state only.** What changed belongs in Git history and the [blog](./blog/README.md).

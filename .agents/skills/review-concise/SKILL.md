@@ -24,6 +24,7 @@ Judge only lines the change adds or edits, plus older code it makes redundant. F
 - **Function size:** split a function that does several jobs. Inline a helper called once whose name adds nothing.
 - **Duplication:** repeated blocks within the diff or with existing code, such as geometry, menu or dialogue helpers that already exist.
 - **One line where it fits:** single-statement guards, ternaries instead of assign-only `if`/`else`, array methods instead of loops with flags.
+- **Data over steps:** things described as lists or objects, and values built with `map` or `filter` instead of changed in a loop. Loops stay for steps that must happen in order.
 - **Needless variables:** assigned and returned at once, or copied for no reason.
 - **Built-ins over hand-written code:** `?.`, `??`, destructuring, `Object.groupBy`, `structuredClone`, `node:crypto`, `node:util`, and Fastify schemas instead of manual checks.
 - **Tests:** a table of cases instead of repeated tests.
