@@ -1,0 +1,3 @@
+# The staging server's own registry answers only on loopback, without HTTPS.
+[registry."localhost:5000"]
+  http = true

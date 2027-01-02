@@ -1,0 +1,13 @@
+# Added by scripts/check-stack.sh: a throwaway MySQL of the staging server's version, in place of the real one. Its defaults are bad on purpose.
+
+services:
+  mysql:
+    image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    command: ["--sql-mode=", "--default-storage-engine=MyISAM"]
+    environment: { MYSQL_ALLOW_EMPTY_PASSWORD: "yes" }
+    networks: [fk]
+    tmpfs: [/var/lib/mysql]
+  migrate:
+    environment: { DATABASE_HOST: mysql }
+  web:
+    environment: { DATABASE_HOST: mysql }

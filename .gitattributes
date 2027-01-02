@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# The container and the server run these, and a script with Windows line endings fails to start.
+*.sh text eol=lf

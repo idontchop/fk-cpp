@@ -1,0 +1,35 @@
+// fk-prod: deploys the image of a green fk-dv build of master to prod, and builds nothing. Starting it is the approval. See web/README.md, Deploying.
+pipeline {
+	agent { label 'lm-deploy' }
+
+	options {
+		timestamps()
+		disableConcurrentBuilds()
+	}
+
+	parameters {
+		run(name: 'DV_BUILD', projectName: 'fk-dv', filter: 'STABLE', description: 'Successful dev build to promote')
+	}
+
+	stages {
+		stage('Select dev image') {
+			steps {
+				script {
+					if (env.DV_BUILD_JOBNAME != 'fk-dv' || !(env.DV_BUILD_NUMBER ==~ /[1-9][0-9]*/) || env.DV_BUILD_RESULT != 'SUCCESS') error('Select a successful fk-dv build')
+					def folder = "promotion-${env.BUILD_NUMBER}"
+					copyArtifacts projectName: 'fk-dv', selector: specific(env.DV_BUILD_NUMBER), filter: 'deploy-web-image.txt,deploy-branch.txt', target: folder, fingerprintArtifacts: true
+					def branch = readFile("${folder}/deploy-branch.txt").trim()
+					if (branch != 'master') error("fk-dv #${env.DV_BUILD_NUMBER} was built from ${branch}; only master builds can be promoted")
+					env.FK_IMAGE = readFile("${folder}/deploy-web-image.txt").trim()
+					currentBuild.description = "Promoted fk-dv #${env.DV_BUILD_NUMBER}"
+				}
+			}
+		}
+
+		stage('Deploy prod') {
+			steps {
+				sh 'scripts/deploy-compose.sh prod'
+			}
+		}
+	}
+}

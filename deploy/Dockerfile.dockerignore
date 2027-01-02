@@ -1,0 +1,9 @@
+# Only the game goes to the build, so nothing else can end up in an image.
+*
+!web
+web/node_modules
+web/public
+web/monsters.html
+**/*.test.js
+**/*.md
+**/.env*

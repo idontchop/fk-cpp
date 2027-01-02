@@ -1,0 +1,53 @@
+# One environment: migrations run once, then the web server starts. MySQL is the staging server's own, outside Docker. See web/README.md, Containers.
+#
+#   FK_ENV      dv or prod. Names the project, the database and its logins.
+#   FK_IMAGE    The image, by digest
+#   FK_BIND     The loopback address that Apache forwards to
+#   FK_SUBNET   The network's range. It must be inside 172.16.0.0/12, where the game's logins work.
+#   FK_SECRETS  The folder of password files. Defaults to /srv/fk/<env>/secrets.
+
+name: fk-${FK_ENV:?}
+
+x-server: &server
+  image: ${FK_IMAGE:?}
+  networks: [fk]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 384m
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+x-database: &database
+  DATABASE_HOST: host.docker.internal
+  DATABASE_NAME: fk_${FK_ENV:?}
+
+services:
+  migrate:
+    <<: *server
+    command: ["node", "server/migrate.js"]
+    environment: { <<: *database, DATABASE_USER: "fk_${FK_ENV:?}_owner", DATABASE_PASSWORD_FILE: /run/secrets/database_owner }
+    secrets: [database_owner]
+    restart: "no"
+
+  web:
+    <<: *server
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment: { <<: *database, DATABASE_USER: "fk_${FK_ENV:?}", DATABASE_PASSWORD_FILE: /run/secrets/database }
+    secrets: [database]
+    ports: ["${FK_BIND:?}:8090:8090"]
+    restart: unless-stopped
+    stop_grace_period: 15s # a database check may take 12
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 12s
+      retries: 3
+
+networks:
+  fk:
+    ipam: { config: [{ subnet: "${FK_SUBNET:?}" }] }
+
+secrets:
+  database: { file: "${FK_SECRETS:-/srv/fk/${FK_ENV}/secrets}/fk_${FK_ENV}" }
+  database_owner: { file: "${FK_SECRETS:-/srv/fk/${FK_ENV}/secrets}/fk_${FK_ENV}_owner" }

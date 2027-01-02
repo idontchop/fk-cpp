@@ -199,10 +199,18 @@ The game rules stay in `web/`, outside these layers. Services call them, and the
 Each environment runs **one container**, `web`, from one Compose file: Node.js 26 with the server and the built game. Apache reaches it through a loopback address. The [database](#database) is the MySQL server already running on the staging server, outside Docker.
 
 - **Startup:** Compose runs migrations once in a short-lived `migrate` container, then starts `web`. A failed migration stops the deploy.
-- **Reaching MySQL:** the containers use the name `host.docker.internal`, which Compose maps to the server itself, so no address is written in this repository. Their network has a fixed range inside `172.16.0.0/12`, because the game's logins work only from there.
-- **`web` doesn't run as root,** and its image is pinned by digest.
+- **Reaching MySQL:** the containers use the name `host.docker.internal`, which Compose maps to the server itself, so no address is written in this repository. Their network has a [fixed range](#environments) inside `172.16.0.0/12`, because the game's logins work only from there.
+- **The containers don't run as root.** They use user and group `10001`, can't write to their own files, and have no extra privileges. The images they are built from are pinned by digest.
 - **Nothing is stored in a container,** so replacing one loses nothing.
-- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only its own database password and the Google sign-in secret.
+- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, each named after its login and mounted through Compose `secrets:`. They belong to `root` and group `10001` with mode `640`, because the containers must be able to read them. They are never in the repository, an environment variable or an image. `web` gets only its own database password and the Google sign-in secret.
+
+| File in `deploy/` | Is |
+|---|---|
+| `Dockerfile` | The image. `Dockerfile.dockerignore` lets only `web/` into the build |
+| `compose.yaml` | The stack, for either environment. Its comments list the settings |
+| `compose.test.yaml` | A throwaway MySQL for checking the stack |
+
+`scripts/check-stack.sh` builds the image, starts the stack with the throwaway MySQL, checks what this section promises and removes it all again. It doesn't touch a running environment. Nothing runs it automatically: run it by hand, on a machine with Docker and its Compose and buildx plugins, after changing the image, the Compose file or how the server starts.
 
 ## Database
 
@@ -373,6 +381,7 @@ Both run on the staging server from one Compose file, behind the Apache that alr
 | Short name | `dv` | `prod` |
 | Compose project | `fk-dv` | `fk-prod` |
 | `web` bound on the host | `127.0.0.1:8090` | `127.0.0.2:8090` |
+| Container network | `172.31.90.0/28` | `172.31.91.0/28` |
 | Database | `fk_dv` | `fk_prod` |
 | Gets | Any branch | A `master` build already running on dev |
 
@@ -398,7 +407,7 @@ Jenkins builds, tests and deploys, with three jobs:
 - **Deploys use the image's digest,** never its tag. `fk-dv` archives the digest and the branch it was built from.
 - **`fk-prod` builds nothing.** It copies the digest from the chosen `fk-dv` build, and refuses one that failed or wasn't built from `master`. Starting the job is the approval.
 - **Promoting an older build is the rollback.** It works because migrations stay compatible with the previous release.
-- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of `migrate` and `web`.
+- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the containers can read the password files, runs the migrations while the old `web` still serves, replaces `web`, and ends with smoke checks. If one fails, it prints the last 100 log lines of `migrate` and `web`. Each environment's settings are in `deploy/.env.dv` and `deploy/.env.prod`, and the script refuses them if the host name or address is not the environment's own.
 - **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that `web` is published only on the environment's loopback address.
 
 ## Tests
@@ -409,7 +418,7 @@ Jenkins builds, tests and deploys, with three jobs:
 
 The tests of the database itself run only when `TEST_MYSQL_PORT` names an empty, throwaway MySQL 8.0 on the same machine, and are skipped otherwise. They create the real databases and logins in it, so never point them at a server that is in use.
 
-`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the database, the image and the Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
+`fk-verify` runs `scripts/verify.sh`, which needs only Linux and Docker. It runs `npm test`, with the database tests against a throwaway MySQL 8.0 container, and checks that the built game matches its source. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
 
 - **It runs on the separate worker machine,** never where the game is deployed.
 - **It never builds a pull request from a fork.** This repository is public, and that would run a stranger's code on the home network. The owner reads such a change first, then pushes it to a branch here.

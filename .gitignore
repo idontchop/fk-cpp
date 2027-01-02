@@ -1,0 +1,5 @@
+# Left by the scripts and pipelines
+/junit.xml
+/verify.log
+/deploy-*.txt
+/promotion-*/

@@ -6,7 +6,7 @@ argument-hint: "[verify | status | build fk-dv [branch] | promote <build number>
 
 # Jenkins
 
-Tests and deploys the game as described in [Deploying](../../../web/README.md#deploying). `fk-verify` exists once Foundation step 4 of the [plan](../../../implementation_plan.md) is done, and the deploy jobs after steps 6 and 7. If the access check below finds no job, say so and stop.
+Tests and deploys the game as described in [Deploying](../../../web/README.md#deploying). The jobs exist, but the deploy jobs need the server prepared first (Foundation step 7 of the [plan](../../../implementation_plan.md)). If the access check below finds no job, say so and stop.
 
 | Job | Does | Starts with |
 |---|---|---|
