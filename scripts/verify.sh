@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Everything a pull request must pass: the tests, with the database ones against a throwaway MySQL, the built game matching its source, and the Compose stack.
-# Needs Linux and Docker. Node runs in the image's own base, so the machine doesn't need it. Writes the test results to junit.xml.
+# Needs Linux, and Docker with its Compose and buildx plugins. Node runs in the image's own base, so the machine doesn't need it. Writes the test results to junit.xml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL  $1" >&2; exit 1; }
+scripts/needs-docker.sh
 
 # The versions are pinned once, in the files that use them.
 NODE=$(sed -n 's/^FROM \(node:[^ ]*\) AS base$/\1/p' deploy/Dockerfile)
