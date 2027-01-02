@@ -3,14 +3,24 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node server/main.js",
+    "prestart": "npm run build",
     "build": "node build.mjs",
     "test": "node --test",
     "data": "node data.mjs",
     "monster": "node new-monster.mjs",
     "monsters": "node monsters-page.mjs"
   },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "mysql2": "^3.27.0"
+  },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "three": "^0.188.0"
+  },
+  "overrides": {
+    "glob": "^15.0.14"
   }
 }

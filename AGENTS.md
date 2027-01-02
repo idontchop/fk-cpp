@@ -72,7 +72,7 @@ The skills are in `.agents/skills`, which Codex and Antigravity read. `.claude/s
 - **The server decides the date.** The browser's clock can be changed to get more hunts.
 - **The app never knows its environment's name.** Behavior that differs is a named setting that defaults to off.
 - **Never log** passwords, session tokens, play keys, Google's answers, cookies or whole saves. Log IDs and the action's name, not whole objects.
-- **Migrations** are numbered SQL files in `web/server/migrations`, safe to run twice, and work with the previous release, so a rollback needs no database change. A migration updates [web/DATABASE.md](./web/DATABASE.md) in the same change.
+- **Migrations** are numbered SQL files in `web/server/migrations`, safe to run again after failing partway, because MySQL can't undo table changes, and work with the previous release, so a rollback needs no database change. A migration updates [web/DATABASE.md](./web/DATABASE.md) in the same change.
 
 ## Tests
 
@@ -82,4 +82,4 @@ The skills are in `.agents/skills`, which Codex and Antigravity read. `.claude/s
 - Don't test that a library works.
 - **Try it instead.** Check a change by playing it, and say in the pull request what you tried.
 - Script the dice through the random source and pass the day in. Never sleep.
-- **Agents don't run Docker locally.** Tests that need Postgres or the image run in the pull request checks.
+- **Agents don't run Docker locally.** Tests that need MySQL or the image run in the pull request checks.
