@@ -26,7 +26,7 @@ async function apply(connection, { file, number, name, statements }, clock) {
 
 export async function migrate(connection, { clock, migrations = readMigrations(), wait = 30 }) {
   // Lock names are shared by every database on the server.
-  const [[{ locked }]] = await connection.query(`SELECT GET_LOCK(CONCAT(DATABASE(), '.migrate'), ${Number(wait)}) AS locked`);
+  const [[{ locked }]] = await connection.execute(`SELECT GET_LOCK(CONCAT(DATABASE(), '.migrate'), ?) AS locked`, [wait]);
   if (locked !== 1) throw new Error('another migration is running');
   try {
     await connection.query(LIST);
