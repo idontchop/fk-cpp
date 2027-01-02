@@ -1,9 +1,6 @@
 // Every monster, in the shape of the original's struct monsters, which the fight rules use.
 import files from './monsters/all.js';
-import { hayward, hayward2 } from './forest-data.js';
-
-const RECORDS = { 'hayward.dat': hayward, 'hayward2.dat': hayward2 };
-export const original = ([file, name]) => RECORDS[file]?.find(m => m.name === name);
+import { original } from './originals.js';
 
 const record = ({ name, stats = {}, text = {} }) => {
   const [hit1, hit2, hit3] = text.hits ?? [], [miss1, miss2, miss3] = text.misses ?? [], [a, b] = stats.specials ?? [];

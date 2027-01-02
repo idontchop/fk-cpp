@@ -22,7 +22,7 @@ writeFileSync(path, `export default {
     coins: 0,
     skin: true, // can be skinned
     // shot: { damage: 8, hit: '', miss: '' }, // kills anyone without armour
-    // specials: [{ damage: 5, text: '' }], // up to two, ignoring armour
+    // specials: [{ damage: 5, text: '' }], // ignoring armour; with two, the second is only used when you defend
   },
   text: {
     appears: '',

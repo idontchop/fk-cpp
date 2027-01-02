@@ -1,6 +1,6 @@
 // What a monster file may hold. check() returns every problem as "field problem"; npm test puts the file name in front.
 import { existsSync } from 'node:fs';
-import { original } from './monsters.js';
+import { original } from './originals.js';
 
 export const PLACES = ['Hayward Forest'];
 const whole = (min, max) => v => Number.isInteger(v) && v >= min && v <= max ? '' : `must be a whole number from ${min} to ${max}`;

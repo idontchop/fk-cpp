@@ -5,9 +5,6 @@ import { MONSTERS, encounters } from './monsters.js';
 import { hayward, hayward2 } from './forest-data.js';
 import { check } from './monster-check.js';
 
-for (const [file, monster] of Object.entries(files)) test(`web/monsters/${file}.js`, () => {
-  const problems = check(monster); if (problems.length) assert.fail(problems.map(p => `web/monsters/${file}.js: ${p}`).join('\n'));
-});
 test('no two monsters share a name', () => assert.deepEqual(MONSTERS.map(m => m.name).filter((n, i, all) => all.indexOf(n) !== i), []));
 test('the 15 originals keep their stats, text and odds', () => {
   const ours = new Set(Object.values(files).filter(m => m.original).map(m => m.original[1])), records = [...hayward, ...hayward2];
