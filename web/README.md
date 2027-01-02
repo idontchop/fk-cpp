@@ -407,7 +407,7 @@ Jenkins builds, tests and deploys, with three jobs:
 - **Deploys use the image's digest,** never its tag. `fk-dv` archives the digest and the branch it was built from.
 - **`fk-prod` builds nothing.** It copies the digest from the chosen `fk-dv` build, and refuses one that failed or wasn't built from `master`. Starting the job is the approval.
 - **Promoting an older build is the rollback.** It works because migrations stay compatible with the previous release.
-- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of `migrate` and `web`.
+- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the containers can read the password files, runs the migrations while the old `web` still serves, replaces `web`, and ends with smoke checks. If one fails, it prints the last 100 log lines of `migrate` and `web`. Each environment's settings are in `deploy/.env.dv` and `deploy/.env.prod`, and the script refuses them if the host name or address is not the environment's own.
 - **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that `web` is published only on the environment's loopback address.
 
 ## Tests
@@ -418,7 +418,7 @@ Jenkins builds, tests and deploys, with three jobs:
 
 The tests of the database itself run only when `TEST_MYSQL_PORT` names an empty, throwaway MySQL 8.0 on the same machine, and are skipped otherwise. They create the real databases and logins in it, so never point them at a server that is in use.
 
-`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the database, the image and the Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
+`fk-verify` runs `scripts/verify.sh`, which needs only Docker. It runs `npm test`, checks that the built game matches its source, and tests the database, the image and the Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
 
 - **It runs on the separate worker machine,** never where the game is deployed.
 - **It never builds a pull request from a fork.** This repository is public, and that would run a stranger's code on the home network. The owner reads such a change first, then pushes it to a branch here.

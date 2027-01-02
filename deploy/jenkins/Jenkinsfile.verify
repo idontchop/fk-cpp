@@ -1,0 +1,49 @@
+// fk-verify: tests master and pull requests from this repository on the separate worker. See web/README.md, Tests.
+pipeline {
+	agent { label 'lm-verify' }
+
+	options {
+		timestamps()
+		timeout(time: 20, unit: 'MINUTES')
+		disableConcurrentBuilds(abortPrevious: true)
+		buildDiscarder(logRotator(numToKeepStr: '20'))
+	}
+
+	stages {
+		stage('Verify') {
+			steps {
+				sh 'rm -f junit.xml verify.log'
+				script {
+					env.DOCS_ONLY = sh(returnStatus: true, script: '''#!/usr/bin/env bash
+						base=${CHANGE_ID:+origin/master}
+						base=${base:-${GIT_PREVIOUS_SUCCESSFUL_COMMIT:-}}
+						[[ -n $base ]] && ! git diff --quiet "$base...HEAD" && git diff --quiet --no-renames "$base...HEAD" -- . ':(exclude)*.md'
+					''') == 0
+					if (env.DOCS_ONLY == 'true') {
+						echo 'Only Markdown files changed; skipping the tests'
+					} else {
+						sh '''#!/usr/bin/env bash
+							set -euo pipefail
+							scripts/verify.sh 2>&1 | tee verify.log
+						'''
+					}
+				}
+			}
+		}
+	}
+
+	post {
+		always {
+			junit allowEmptyResults: true, testResults: 'junit.xml'
+			script {
+				if (env.CHANGE_ID) {
+					withCredentials([usernamePassword(credentialsId: 'github-lm-api', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+						withEnv(["BUILD_RESULT=${currentBuild.currentResult}", "BUILD_DURATION_MS=${System.currentTimeMillis() - currentBuild.startTimeInMillis}"]) {
+							sh 'python3 deploy/jenkins/post_verify_comment.py || echo "WARN: could not post the pull request comment. HTTP 403 means the token lacks Pull requests: Read and write on this repository"'
+						}
+					}
+				}
+			}
+		}
+	}
+}
