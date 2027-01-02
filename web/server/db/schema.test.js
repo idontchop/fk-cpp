@@ -24,8 +24,8 @@ const fresh = async (over = {}) => ({ id: id(), shard_id: await preview(), accou
   hit_points: 30, max_hit_points: 30, hunger: 'A', coins: 40, hole_coins: 5, short_weapon: 'dagger', long_weapon: null, ammo: 0, armour: null, shield: null, fish: 0, skins: 0, meat: 0, bread: 2, dragon_scales: 0, horse: 0, fur_suit: 0, undead_scarab: 0,
   magic: 2, max_magic: 2, companion: null, companion_attack: 0, turns_left: 50, hunts_left: 10, fishing_left: 10, mountains_left: 10, farm_raids_left: 3, player_fights_left: 2, jokes_left: 0, well_visited: 0, talked_today: 0,
   first_hunt_done: 0, fairies_used: 0, quick_fights: 0, moment: 0, last_answer: null, game_day: day, created_at: now, last_played_at: now, last_ai_play_at: null, ...over });
-const HIGHEST = { name: 'N'.repeat(19), strength: 22, dexterity: 22, aim: 20, skill: 25, experience: 60000, training_points: 100, honor: 30000, kills: 60000, hit_points: 220, max_hit_points: 220, hunger: 'D', coins: 60000, hole_coins: 60000, ammo: 30,
-  fish: 10, skins: 10, meat: 10, bread: 10, dragon_scales: 10, horse: 1, fur_suit: 1, undead_scarab: 1, magic: 40, max_magic: 40, companion: 'tiashi', companion_attack: 50, turns_left: 1000, hunts_left: 1000, fishing_left: 1000, mountains_left: 1000,
+const HIGHEST = { name: 'N'.repeat(19), strength: 22, dexterity: 22, aim: 20, skill: 25, experience: 60000, training_points: 100, honor: 30000, kills: 60000, hit_points: 400, max_hit_points: 220, hunger: 'D', coins: 60000, hole_coins: 60000, ammo: 30,
+  fish: 10, skins: 10, meat: 10, bread: 10, dragon_scales: 10, horse: 1, fur_suit: 1, undead_scarab: 1, magic: 60, max_magic: 40, companion: 'tiashi', companion_attack: 50, turns_left: 1000, hunts_left: 1000, fishing_left: 1000, mountains_left: 1000,
   farm_raids_left: 1000, player_fights_left: 1000, jokes_left: 1000, well_visited: 1, talked_today: 1, first_hunt_done: 1, fairies_used: 1, quick_fights: 1, moment: 4294967295, last_answer: { say: ['é', '🐉'] }, last_ai_play_at: now };
 
 before(async () => {
@@ -63,14 +63,14 @@ test('two migrations never run together', { skip }, async () => {
   await assert.rejects(migrate(owner, { clock, wait: 0 }), /another migration is running/); await other.query(`SELECT RELEASE_LOCK('fk_dv.migrate')`); assert.deepEqual(await migrate(owner, { clock, wait: 0 }), []);
 });
 test('a new character and one at every limit come back unchanged', { skip }, async () => {
-  for (const p of [await fresh(), await fresh(HIGHEST), await fresh({ honor: -30000, hit_points: 0 })]) {
+  for (const p of [await fresh(), await fresh(HIGHEST), await fresh({ honor: -30000, hit_points: 0, companion_attack: -1, town: '*' })]) {
     await insert('player', p); const [[row]] = await game.execute('SELECT * FROM player WHERE id = ?', [p.id]); assert.deepEqual({ ...row }, p);
   }
 });
 test('impossible values are refused', { skip }, async () => {
-  const over = Object.entries(HIGHEST).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, v + 1]), under = over.filter(([k]) => k !== 'honor').map(([k]) => [k, -1]);
-  for (const [k, v] of [...over, ...under, ['honor', -30001], ['skill', 0], ['name', 'N'.repeat(20)], ['name', '  '], ['name', null], ['sex', 'X'], ['town', 'Z'], ['hunger', 'E'], ['hunger', 'a'], ['coins', null]])
-    await assert.rejects(insert('player', await fresh({ ...(k === 'magic' ? { max_magic: 40 } : {}), [k]: v })), err => { assert.match(err.code, IMPOSSIBLE, `${k} = ${v}`); return true; }, `${k} = ${v} was accepted`);
+  const over = Object.entries(HIGHEST).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, v + 1]), under = over.filter(([k]) => !['honor', 'companion_attack'].includes(k)).map(([k]) => [k, -1]);
+  for (const [k, v] of [...over, ...under, ['honor', -30001], ['companion_attack', -2], ['skill', 0], ['name', 'N'.repeat(20)], ['name', ''], ['name', '  '], ['name', 'Jose '], ['name', null], ['sex', 'X'], ['town', 'Z'], ['hunger', 'E'], ['hunger', 'a'], ['coins', null]])
+    await assert.rejects(insert('player', await fresh({ [k]: v })), err => { assert.match(err.code, IMPOSSIBLE, `${k} = ${v}`); return true; }, `${k} = ${v} was accepted`);
 });
 test('names are unique in a shard, and an account has one character there', { skip }, async () => {
   const p = await fresh({ name: 'José' }); await insert('player', p);

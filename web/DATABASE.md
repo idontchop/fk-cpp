@@ -31,7 +31,7 @@ erDiagram
 - **Every value of a character has its own column,** with a type and limits, so a mistake fails instead of being saved. JSON is used only for a shard's numbers, story content and the last answer sent.
 - **IDs** are UUIDs in `BINARY(16)`, except shards and rows that never leave the server, which are numbered. Hashes are `BINARY(32)`. Times are `DATETIME(3)` in UTC. A game day is a `DATE`: the one it began on, at [4 a.m.](./README.md#the-nightly-reset)
 - **Game data isn't in the database.** Monsters, weapons, spells, practical jokes and ordinary dialogue are files in the repository. Tables hold only their short names. The exception is the [storyline](#storyline), which can grow without a release.
-- **Limits come from the original,** such as 60,000 coins or 10 spells, and are `CHECK` constraints.
+- **Limits come from the original,** such as 60,000 coins or 10 spells, and are `CHECK` constraints. Where the original's own rules go further on purpose, so does the limit: hit points can be doubled to 400.
 - **Tables are InnoDB,** which has transactions and foreign keys. Text is `utf8mb4` and compared ignoring case and accents, so `Jose` and `José` are the same name. `identity.subject` is compared exactly, so two people's IDs never match.
 - **"Only one" rules that depend on a state,** such as one open visit per player, use a generated column that is empty when the rule doesn't apply, with a unique index. MySQL has no partial indexes.
 - **Removing a character** removes what belongs to it, such as its visits and remarks. News and sent letters stay without its name, because a letter may still hold coins.
@@ -96,7 +96,7 @@ One row per account in each shard, from `player_info` and `info2`. The name is c
 | Gear | `short_weapon`, `long_weapon`, `armour`, `shield` (short names, empty when there is none), `ammo` |
 | Goods | `fish`, `skins`, `meat`, `bread`, `dragon_scales`, `horse`, `fur_suit`, `undead_scarab` |
 | Magic | `magic`, `max_magic` |
-| Companion | `companion`, `companion_attack` |
+| Companion | `companion`, `companion_attack` (-1 after one was sent away or turned down, so Sheena doesn't ask again) |
 | Left today | `turns_left`, `hunts_left`, `fishing_left`, `mountains_left`, `farm_raids_left`, `player_fights_left`, `jokes_left`, `well_visited`, `talked_today` |
 | First steps | `first_hunt_done`, `fairies_used` |
 | Preferences | `quick_fights` |

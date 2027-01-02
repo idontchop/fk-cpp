@@ -41,7 +41,7 @@ Updates on **Friday, January 1**:
 - **Changed the database plan to MySQL.** The home server already runs one that is backed up every night, so the game will share it instead of running Postgres in its own container. That is one less thing to run, in exchange for depending on a database that other sites use too. Trying it against a real MySQL found a login problem that the automated tests had missed.
 - **Built the whole database at once.** All 21 tables exist before anything uses them, designed from the two records the original kept for each player. Its own check for tampered characters, written in C to catch faulty add-ons, now decides which values the database refuses.
 
-**What was verified:** 53 automated tests pass, and 11 more against a real database, including thousands of random fights that must end cleanly. The Tavern and the Forest were played in a browser, and a script played about a dozen game days without errors.
+**What was verified:** 53 automated tests pass, including thousands of random fights that must end cleanly, and 11 more against a real database. The Tavern and the Forest were played in a browser, and a script played about a dozen game days without errors.
 
 **What remains planned:** putting the server online, accounts, saved progress and playing by AI. For now a character lives only in the browser it was made in. The other 11 places in Hayward can be visited but not entered.
 

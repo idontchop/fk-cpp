@@ -33,5 +33,5 @@ export async function migrate(connection, { clock, migrations = readMigrations()
     const [rows] = await connection.query('SELECT number FROM migration'), done = new Set(rows.map(r => r.number)), todo = migrations.filter(m => !done.has(m.number));
     for (const m of todo) await apply(connection, m, clock);
     return todo.map(m => m.file);
-  } finally { await connection.query(`SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.migrate'))`); }
+  } finally { await connection.query(`SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.migrate'))`).catch(() => {}); } // A lost connection has already let go of it. Failing here would hide why it was lost.
 }
