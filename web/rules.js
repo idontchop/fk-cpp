@@ -67,12 +67,12 @@ export async function meal(io, p, cost = MEAL) {
   p.coins -= cost; p.hunger = 'A'; io.changed();
 }
 
-// taverng(): `straight` is the Dragon's Blood menu entry, which skips the list and the confirmation
 const DRINKS = { T: { name: "Troll's Sweat", cost: SWEAT, filling: 8 + 20 }, D: { name: "Dragon's Blood", cost: BLOOD, filling: 600 } };
 async function order(io) {
   io.say('"Need something refreshing, ehh?  What\'ll it be?"', 'bartender');
   return DRINKS[await io.choose([...Object.entries(DRINKS).map(([k, { name, cost }]) => [k, name, cost]), [' ', 'Nothing']], { cancel: ' ' })];
 }
+// taverng(): `straight` is the Dragon's Blood menu entry, which skips the list and the confirmation
 export async function drink(io, p, straight) {
   const pick = straight ? DRINKS.D : await order(io); if (!pick) return;
   if (p.coins < pick.cost) return io.say("Sorry, you can't afford it.", 'bad');
