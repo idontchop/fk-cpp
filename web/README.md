@@ -404,7 +404,9 @@ Jenkins builds, tests and deploys, with three jobs:
 - **Game rules aren't locked down** until the full storyline exists and the direction is reassessed. Only constants, such as prices, odds and monster data, are checked, so rules can still change freely.
 - **Everything else** is checked by playing on dev and by the deploy's smoke checks.
 
-`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the image and Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
+The tests of the database itself run only when `TEST_MYSQL_PORT` names an empty, throwaway MySQL 8.0 on the same machine, and are skipped otherwise. They create the real databases and logins in it, so never point them at a server that is in use.
+
+`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the database, the image and the Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
 
 - **It runs on the separate worker machine,** never where the game is deployed.
 - **It never builds a pull request from a fork.** This repository is public, and that would run a stranger's code on the home network. The owner reads such a change first, then pushes it to a branch here.
@@ -421,6 +423,8 @@ The owner looks after the game with commands run inside the `web` container on t
 | `npm run admin -- story add <file>` | Adds a surprise to the storyline |
 
 They use the same database login as the server, and print what they changed.
+
+`npm run migrate` applies the [migrations](./server/migrations/) a database doesn't have yet. It takes the same [settings](#settings) as the server, with the `_owner` login, and runs before each deploy.
 
 ## Backups
 

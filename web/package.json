@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node server/main.js",
     "prestart": "npm run build",
+    "migrate": "node server/migrate.js",
     "build": "node build.mjs",
     "test": "node --test",
     "data": "node data.mjs",
