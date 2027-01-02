@@ -13,7 +13,8 @@ compose() { docker compose -p "$PROJECT" -f deploy/compose.yaml -f deploy/compos
 sql() { compose exec -T mysql mysql -uroot --batch --raw "$@"; }
 pass() { echo "ok    $1"; }
 fail() { echo "FAIL  $1" >&2; exit 1; }
-scripts/needs-docker.sh
+# Without buildx, Docker falls back to a builder that ignores Dockerfile.dockerignore.
+for plugin in compose buildx; do docker "$plugin" version >/dev/null 2>&1 || fail "Docker's $plugin plugin is missing on this machine"; done
 wait_for() { local what=$1; shift; for _ in $(seq 60); do if "$@" >/dev/null 2>&1; then return; fi; sleep 1; done; fail "$what took over a minute"; }
 healthy() { curl -fsS "http://$FK_BIND:8090/api/health"; }
 clean() {
