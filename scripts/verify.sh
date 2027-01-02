@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Everything a pull request must pass: the tests, with the database ones against a throwaway MySQL, the built game matching its source, and the Compose stack.
-# Needs Docker. Node runs in the image's own base, so the machine doesn't need it. Writes the test results to junit.xml.
+# Needs Linux and Docker. Node runs in the image's own base, so the machine doesn't need it. Writes the test results to junit.xml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL  $1" >&2; exit 1; }
@@ -26,4 +26,5 @@ for attempt in $(seq 60); do
 done
 in_node node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=../junit.xml
 
-scripts/check-stack.sh
+# Builds of different branches can share the worker, and only one of these fits on a machine. The script inherits the lock, so it lasts until its cleanup ends.
+flock /tmp/fk-check-stack.lock scripts/check-stack.sh

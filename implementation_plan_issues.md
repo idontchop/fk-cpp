@@ -25,7 +25,6 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 - **C6. Older shards may empty out.** Each new shard draws players away from the last, and tavern talk and news need company.
 - **C7. Regular players will come to recognize the paths.** With 3 or 4, a path returns after a few shards, and an AI can tell which one it is on from the first clues. Places, tellers and riddles still differ. More paths can be added later.
 - **C8. The database server is shared.** Restarting it, filling its disk or overloading it takes down the game and the other sites together, and dev and prod share it too. Connection limits for the game's logins reduce this. Heavy queries aren't limited.
-
 - **C9. Pull request checks run with real access.** `fk-verify` runs the pipeline and scripts of the branch it tests, so anyone who can push a branch here can run code on the worker and use the credentials stored in Jenkins. That is fine while only the owner and their agents can push. Before anyone else can, the checks need a worker and a token of their own.
 
 ## Topics the plan doesn't cover

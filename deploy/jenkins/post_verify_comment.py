@@ -20,7 +20,9 @@ def first_line(text, limit=240):
 
 def read_tests(path):
 	"""Returns every test, and a line for each that failed."""
-	cases = list(ET.parse(path).getroot().iter("testcase")) if path.exists() and path.stat().st_size else []
+	# A run stopped during the tests leaves the file missing or cut short.
+	try: cases = list(ET.parse(path).getroot().iter("testcase"))
+	except (FileNotFoundError, ET.ParseError): cases = []
 	problems = [(case, case.find("failure")) for case in cases if case.find("failure") is not None]
 	return cases, [f"{first_line(case.get('name'), 120)}: {first_line(problem.get('message') or problem.text)}" for case, problem in problems]
 
