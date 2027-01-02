@@ -21,7 +21,7 @@ Read-only. Uses only `sudo -n /usr/local/sbin/fk-docker` on the staging server, 
    ```
 
    These options make SSH fail instead of asking for a password or trusting a new host. If it fails, report the error and stop. Never turn off host checking.
-2. **Read logs** by replacing `ps` with `logs <container>`: `fk-dv-web-1`, `fk-dv-postgres-1`, `fk-prod-web-1` or `fk-prod-postgres-1`. The wrapper accepts no other names.
+2. **Read logs** by replacing `ps` with `logs <container>`: `fk-dv-web-1`, `fk-dv-migrate-1`, `fk-prod-web-1` or `fk-prod-migrate-1`. The wrapper accepts no other names.
 3. **Report** what you found. Logs may hold player names and addresses, so quote only the lines needed, and never in a public issue or PR.
 
 ## Limits

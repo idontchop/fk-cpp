@@ -30,14 +30,15 @@ The order the browser version of Farmers and Kings is built in, and how far it h
 
 ## Foundation: dev and prod on the staging server
 
-Ends with two addresses that each serve the game from their own web server and Postgres containers. Nobody can sign in yet.
+Ends with two addresses that each serve the game from their own web server and database. Nobody can sign in yet.
 
-1. **Server skeleton.** Add `web/server/` with Fastify. It serves the built game at `/` and answers `GET /api/health` with the commit it was built from and whether the database answers. Set up the [code layout](./web/README.md#code-layout), the clock, and the one error handler. Port, database address and commit come from environment variables, and the database password from a file. The build also writes the page the server hosts. The offline `hayward_modern.html` stays until sign-in replaces it. See [Server](./web/README.md#server).
+1. **Server skeleton. Done.** Add `web/server/` with Fastify. It serves the built game at `/` and answers `GET /api/health` with the commit it was built from and whether the database answers. Set up the [code layout](./web/README.md#code-layout), the clock, and the one error handler. Port, database address and commit come from environment variables, and the database password from a file. The build also writes the page the server hosts. The offline `hayward_modern.html` stays until sign-in replaces it. See [Server](./web/README.md#server).
    - **Done when:** `npm start` serves the playable game, `/api/health` reports a missing database without crashing, and the offline file still works.
-2. **Database roles and migrations.** Add the script that creates the `fk_owner`, `fk` and `fk_read` logins on an empty database, the migration runner, and the whole [database schema](./web/DATABASE.md), including the tables only later phases fill. Migrations run as `fk_owner`, and the app connects as `fk`, which can only read and write rows. See [Database](./web/README.md#database).
-   - **Done when:** a second run changes nothing, a failed migration exits with an error, `fk` can't create or drop a table, and `fk_read` can read every table but change nothing, including tables a later migration adds. A new character and one with every value at its limit come back from the database unchanged, impossible values are refused, and every field the original stored is either in the schema or in its [Left out](./web/DATABASE.md#left-out) list.
-3. **Web server image and Compose file.** Write `deploy/Dockerfile` for the server and the built game, and `deploy/compose.yaml` with `postgres`, `migrate` and `web`. Postgres gets a loopback port for [DBeaver](./web/README.md#connecting-with-dbeaver). Set `*.sh text eol=lf` in `.gitattributes`, or scripts checked out on Windows won't start. See [Containers](./web/README.md#containers).
-   - **Done when:** the stack starts on an empty volume, replacing `web` leaves Postgres running with its data, a failed migration keeps the new `web` from starting, `web` stops cleanly within its timeout, and `web` and `postgres` are published only on the loopback address the environment sets.
+2. **Database roles and migrations.** [`deploy/create-databases.sql`](./deploy/create-databases.sql) creates each environment's MySQL database and logins. Add the migration runner and the whole [database schema](./web/DATABASE.md), including the tables only later phases fill. Migrations run as the `_owner` login, and the app uses one that can only read and write rows. See [Database](./web/README.md#database).
+   - **(Nathan)** Run `deploy/create-databases.sql` on the staging server, and check that containers can [reach MySQL](./implementation_plan_issues.md#assumptions-to-confirm).
+   - **Done when:** a second run changes nothing, a migration that failed partway exits with an error and finishes when run again, `fk_dv` can't create or drop a table, and `fk_dv_read` can read every table but change nothing, including tables a later migration adds. A new character and one with every value at its limit come back from the database unchanged, impossible values are refused, and every field the original stored is either in the schema or in its [Left out](./web/DATABASE.md#left-out) list.
+3. **Web server image and Compose file.** Write `deploy/Dockerfile` for the server and the built game, and `deploy/compose.yaml` with `migrate` and `web`, which reach the server's MySQL. The tests add a throwaway MySQL container. Set `*.sh text eol=lf` in `.gitattributes`, or scripts checked out on Windows won't start. See [Containers](./web/README.md#containers).
+   - **Done when:** the stack starts on an empty database, replacing `web` keeps the data, a failed migration keeps the new `web` from starting, `web` stops cleanly within its timeout, and `web` is published only on the loopback address the environment sets.
 4. **Checks on pull requests.** `deploy/jenkins/Jenkinsfile.verify` runs `npm test`, checks that `hayward_modern.html` matches its source, builds the image and runs step 3's checks on the Compose stack. It posts the result as one pull request comment. See [Tests](./web/README.md#tests).
    - **(Nathan)** Create the `fk-verify` multibranch job with fork pull requests turned off, a GitHub token limited to this repository, and Node.js on the worker.
    - **Done when:** a failing test turns the pull request red with a comment naming it, and a pull request from a fork isn't built.
@@ -49,16 +50,16 @@ Ends with two addresses that each serve the game from their own web server and P
    - public DNS records at Directnic that point `farmersandkings.com` and `www.farmersandkings.com` at the server, replacing the registrar's parking page
    - `dv.farmersandkings.com` mapped to the server on the home network only
    - certbot certificates, with automatic renewal tested, for `farmersandkings.com`, `www.farmersandkings.com` and `dv.farmersandkings.com`, and an Apache virtual host for each environment that proxies to its [loopback address](./web/README.md#environments) and sets `X-Forwarded-For` itself. Prod's allows only the home network for now
-   - the database password files for each environment, including `fk_read`, in `/srv/fk/<env>/secrets`, different in dev and prod
+   - the database passwords that `deploy/create-databases.sql` printed, as files in `/srv/fk/<env>/secrets`
    - a Google sign-in client for each environment, with its secret in the same folder
    - the `fk-dv` and `fk-prod` Jenkins jobs
    - the read-only `fk-docker` wrapper that the [ssh-docker skill](./.agents/skills/ssh-docker/SKILL.md) uses
    - the [private settings](./web/README.md#private-settings) file on the development machine
    - **Done when:** the jenkins and ssh-docker skills pass their access checks.
 8. **Dev is live.** Run `fk-dv` from `master`.
-   - **Done when:** the smoke checks pass, the game plays at `https://dv.farmersandkings.com`, and a second deploy doesn't restart Postgres. **(Nathan)** DBeaver on the Windows machine [connects through SSH](./web/README.md#connecting-with-dbeaver) and shows dev's tables.
-9. **Backups.** Add both environments to the staging server's daily backup with `pg_dump`, and write down the restore steps. See [Backups](./web/README.md#backups).
-   - **Done when:** a backup of dev has been restored into an empty Postgres container and its rows match.
+   - **Done when:** the smoke checks pass, the game plays at `https://dv.farmersandkings.com`, and a second deploy keeps the data. **(Nathan)** DBeaver on the Windows machine [connects through SSH](./web/README.md#connecting-with-dbeaver) and shows dev's tables.
+9. **Backups.** Check that the staging server's daily backup, which saves every database in its MySQL, includes both environments. Write down the restore steps. See [Backups](./web/README.md#backups).
+   - **Done when:** a backup of dev has been restored into an empty database and its rows match.
 10. **Prod is live.** Promote the verified dev build with `fk-prod`.
     - **Done when:** the smoke checks pass at `https://farmersandkings.com` from the home network, dev and prod run the same `web` image digest, and a row written on dev doesn't appear on prod.
 

@@ -68,7 +68,7 @@ git config core.symlinks true
 git restore ../.claude/skills
 ```
 
-`npm run build` writes `hayward_modern.html` in the folder above. After changing one of the original `.dat` files, run `npm run data` first.
+`npm run build` writes `hayward_modern.html` in the folder above, and the same game in `public/` for the [server](#settings). After changing one of the original `.dat` files, run `npm run data` first.
 
 | File | What it does |
 |---|---|
@@ -80,6 +80,7 @@ git restore ../.claude/skills
 | `main.js` | The town, the menus and saving |
 | `interior.js`, `clearing.js` | The Tavern and forest scenes |
 | `shell.html` | Page layout and styles |
+| `server/` | The [web server](#server) |
 
 The rules are kept separate from the graphics and have their own tests, which should make it easier to run them on the server later.
 
@@ -110,24 +111,36 @@ The [add-monster skill](../.agents/skills/add-monster/SKILL.md) takes an agent f
 
 ## Server
 
-**Planned, not built.** This section and the ones below are the design the plan's steps follow.
+**Started.** The server hosts the game at `/` and answers `GET /api/health`. The rest of this section and the ones below are the design the plan's steps follow.
 
 One small [Fastify](https://fastify.dev) server on Node.js hosts the game and its API from the same address.
 
 - **Why Fastify:** the game's rules are already JavaScript modules, so the server can run the same files and tests instead of a second copy in another language. Fastify checks request shapes, limits request rates and serves files with little code. Spring Boot would mean porting the rules a second time, and Next.js would add React to a page that is one 3D canvas.
 - **No UI framework.** The browser side stays Three.js and plain JavaScript, bundled by esbuild.
-- **Libraries:** `fastify`, `@fastify/static`, `@fastify/cookie`, `@fastify/rate-limit` and `pg`. No ORM.
+- **Libraries:** `fastify`, `@fastify/static`, `@fastify/cookie`, `@fastify/rate-limit` and `mysql2`. No ORM.
 
 | Path | Answers |
 |---|---|
 | `/` | The game |
-| `GET /api/health` | The running commit and whether the database answers |
+| `GET /api/health` | The running commit and whether the database answers. The status is `503` when it doesn't |
 | `GET /api/signin`, `/api/signin/callback` | Sign-in through Google |
 | `POST /api/test-accounts` | A [test account](#test-accounts). Dev only |
 | `POST /api` | Every [game action](#game-actions) |
 | `/mcp` | [AI players](#playing-with-an-ai) that connect through MCP |
 
 The addresses besides `POST /api` exist because something outside the game calls them.
+
+### Settings
+
+`npm start` in `web/` builds the game and serves it at `http://localhost:8090`. It needs no database: the game still plays, and `/api/health` says the database is missing. Settings are environment variables:
+
+| Variable | Default | Sets |
+|---|---|---|
+| `HOST`, `PORT` | `127.0.0.1`, `8090` | Where the server listens |
+| `COMMIT` | `unknown` | The commit `/api/health` reports |
+| `DATABASE_HOST` | None | Where MySQL is. Without it, the server runs with no database |
+| `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` | `3306`, `fk_dv`, `fk_dv` | How to connect |
+| `DATABASE_PASSWORD_FILE` | None | The file that holds the password |
 
 ### Game actions
 
@@ -180,50 +193,47 @@ The game rules stay in `web/`, outside these layers. Services call them, and the
 
 ## Containers
 
-Each environment runs **two containers** from one Compose file, on a private network of their own.
+Each environment runs **one container**, `web`, from one Compose file: Node.js 26 with the server and the built game. Apache reaches it through a loopback address. The [database](#database) is the MySQL server already running on the staging server, outside Docker.
 
-| Service | Image | Reachable from |
-|---|---|---|
-| `postgres` | The official Postgres 17 image, unchanged | The private network, and the owner through an [SSH tunnel](#connecting-with-dbeaver) |
-| `web` | Node.js 26 with the server and the built game | Apache, through a loopback address |
-
-- **Startup:** Compose starts Postgres and waits until it is healthy, runs migrations once in a short-lived `migrate` container, then starts `web`. A failed migration stops the deploy.
-- **A deploy replaces only `web`.** Postgres keeps running unless its own image or settings change.
-- **`web` doesn't run as root,** and both images are pinned by digest.
-- **Data** is in a named volume that only Postgres mounts.
-- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only the `fk` password and the Google sign-in secret.
+- **Startup:** Compose runs migrations once in a short-lived `migrate` container, then starts `web`. A failed migration stops the deploy.
+- **Reaching MySQL:** the containers use the name `host.docker.internal`, which Compose maps to the server itself, so no address is written in this repository. Their network has a fixed range inside `172.16.0.0/12`, because the game's logins work only from there.
+- **`web` doesn't run as root,** and its image is pinned by digest.
+- **Nothing is stored in a container,** so replacing one loses nothing.
+- **Passwords** are files installed by hand on the server in `/srv/fk/<env>/secrets`, mounted through Compose `secrets:`. They are never in the repository, an environment variable or an image. `web` gets only its own database password and the Google sign-in secret.
 
 ## Database
 
-Postgres holds accounts, characters and everything players leave for each other. The [database schema](./DATABASE.md) lists every table and column.
+MySQL 8.0 holds accounts, characters and everything players leave for each other. The [database schema](./DATABASE.md) lists every table and column.
 
+- **It shares the staging server's MySQL** with other sites, instead of running one of its own. Each environment has its own database and logins there, `fk_dv` and `fk_prod`, and can't open the other's or anyone else's.
 - **The whole schema is built at the start,** from what the original game stored. Each place that is ported finds its columns waiting, and the design is checked against the full game instead of one town.
 - **The character has real columns,** not one block of JSON, so the database refuses impossible values, and rankings and player fights can use them directly.
 - **Game data stays in files,** and each shard keeps a copy of the numbers it started with. The storyline is in the database, so surprises can be added without a release.
 
-Four logins, created when an empty volume first starts:
+[`deploy/create-databases.sql`](../deploy/create-databases.sql) creates both databases and their logins. An administrator runs it once, and MySQL makes up the passwords and prints them. Dev's logins are below, and prod's start with `fk_prod`:
 
-- **`fk_admin`** is Postgres's own administrator, used only for setup and backups.
-- **`fk_owner`** owns the tables and runs migrations. Only the `migrate` container has its password.
-- **`fk`** is what the server uses. It can read and write rows but not change tables.
-- **`fk_read`** is for looking at the data by hand. It can only read.
+- **`fk_dv_owner`** owns the tables and runs migrations. Only the `migrate` container has its password.
+- **`fk_dv`** is what the server uses. It can read and write rows but not change tables, and has a limited number of connections, so the game can't use up what other sites share.
+- **`fk_dv_read`** is for looking at the data by hand. It can only read, and only from the server itself.
+
+The server sets strict mode and UTC on each connection, because the shared MySQL's own settings may differ.
 
 ### Connecting with DBeaver
 
-Each environment's Postgres is published on the server's loopback address, so no other machine can reach it directly. DBeaver on the owner's computer gets there through SSH:
+The `_read` logins work only from the server itself, so DBeaver on the owner's computer gets there through SSH:
 
-1. Create a PostgreSQL connection for the environment:
+1. Create a MySQL connection for the environment:
 
    | | Dev | Prod |
    |---|---|---|
-   | Host | `127.0.0.1` | `127.0.0.2` |
-   | Port | `5433` | `5433` |
-   | Database | `fk` | `fk` |
-   | Username | `fk_read` | `fk_read` |
-   | Password | From dev's `fk_read` password file | From prod's `fk_read` password file |
+   | Host | `127.0.0.1` | `127.0.0.1` |
+   | Port | `3306` | `3306` |
+   | Database | `fk_dv` | `fk_prod` |
+   | Username | `fk_dv_read` | `fk_prod_read` |
+   | Password | From dev's `fk_dv_read` password file | From prod's `fk_prod_read` password file |
 
 2. On the **SSH** tab, turn on the tunnel and enter the server and user from `STAGING_SSH` in the [private settings](#private-settings), with the SSH key.
-3. Press **Test Connection**.
+3. Press **Test Connection**. If it says *Public Key Retrieval is not allowed*, set `allowPublicKeyRetrieval` to `true` under **Driver properties**. The tunnel already protects the connection.
 
 The host is an address on the server, not on the owner's computer, because the tunnel ends there. Changes to player data go through the admin commands, not DBeaver.
 
@@ -360,11 +370,10 @@ Both run on the staging server from one Compose file, behind the Apache that alr
 | Short name | `dv` | `prod` |
 | Compose project | `fk-dv` | `fk-prod` |
 | `web` bound on the host | `127.0.0.1:8090` | `127.0.0.2:8090` |
-| `postgres` bound on the host | `127.0.0.1:5433` | `127.0.0.2:5433` |
-| Data volume | `fk-dv_postgres-data` | `fk-prod_postgres-data` |
+| Database | `fk_dv` | `fk_prod` |
 | Gets | Any branch | A `master` build already running on dev |
 
-Only the server itself can reach the loopback addresses, so nothing bypasses Apache, and Postgres is reached from outside only [through SSH](#connecting-with-dbeaver). Each container has a memory limit and rotated logs. `www.farmersandkings.com` redirects to the main address.
+Only the server itself can reach the loopback addresses, so nothing bypasses Apache. Each container has a memory limit and rotated logs. `www.farmersandkings.com` redirects to the main address.
 
 **Dev stays on the home network.** Its name isn't in public DNS; machines that use it map it to the server themselves.
 
@@ -386,8 +395,8 @@ Jenkins builds, tests and deploys, with three jobs:
 - **Deploys use the image's digest,** never its tag. `fk-dv` archives the digest and the branch it was built from.
 - **`fk-prod` builds nothing.** It copies the digest from the chosen `fk-dv` build, and refuses one that failed or wasn't built from `master`. Starting the job is the approval.
 - **Promoting an older build is the rollback.** It works because migrations stay compatible with the previous release.
-- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of each container.
-- **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that `web` and Postgres are published only on the environment's loopback address.
+- **`scripts/deploy-compose.sh dv|prod`** does both deploys. It checks that the password files are installed, runs Compose, and ends with smoke checks. If one fails, it prints the last 100 log lines of `migrate` and `web`.
+- **Smoke checks** load the game and `/api/health` through Apache, compare the commit, and check that `web` is published only on the environment's loopback address.
 
 ## Tests
 
@@ -395,7 +404,7 @@ Jenkins builds, tests and deploys, with three jobs:
 - **Game rules aren't locked down** until the full storyline exists and the direction is reassessed. Only constants, such as prices, odds and monster data, are checked, so rules can still change freely.
 - **Everything else** is checked by playing on dev and by the deploy's smoke checks.
 
-`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the image and Compose stack. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
+`fk-verify` runs `npm test`, checks that the built game matches its source, and tests the image and Compose stack against a throwaway MySQL 8.0 container. It reports a commit status, and one pull request comment that each later run updates, because Jenkins can be opened only on the home network. A change to Markdown files alone passes without running anything.
 
 - **It runs on the separate worker machine,** never where the game is deployed.
 - **It never builds a pull request from a fork.** This repository is public, and that would run a stranger's code on the home network. The owner reads such a change first, then pushes it to a branch here.
@@ -411,11 +420,11 @@ The owner looks after the game with commands run inside the `web` container on t
 | `npm run admin -- remark hide <id>` | Hides a remark |
 | `npm run admin -- story add <file>` | Adds a surprise to the storyline |
 
-They use the `fk` login like the server does, and print what they changed.
+They use the same database login as the server, and print what they changed.
 
 ## Backups
 
-The staging server's daily backup saves each environment with `pg_dump`. Prod doesn't open until a restore has been tried.
+The staging server's daily backup already saves every database in the shared MySQL, each in its own file, so one environment can be restored without touching the other sites. Prod doesn't open until a restore has been tried.
 
 ## Private settings
 

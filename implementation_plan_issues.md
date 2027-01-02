@@ -17,11 +17,13 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 ## Risks
 
 - **C1. Dev and prod share one machine.** A runaway dev build can slow or fill the server prod runs on. Memory limits and log rotation reduce this, and disk space isn't limited.
-- **C2. Postgres major upgrades.** A new major version can't open the old version's data, so moving to one needs a dump and restore instead of a normal deploy.
+- **C2. MySQL upgrades.** The staging server runs MySQL 8.0, which Oracle no longer updates, so fixes depend on Ubuntu. Moving to a newer version happens for every site at once, and `fk-verify` must test the same version.
 - **C3. Tables designed before the code that uses them.** The schema covers places that aren't ported yet, so some columns may turn out wrong. Unused tables can be changed freely until prod opens, and by a new migration after that.
 - **C5. Everything depends on Google sign-in.** If Google is down or closes the client, nobody can start a new session, and a player who loses their Google account loses their characters. A second provider would reduce this.
 - **C6. Older shards may empty out.** Each new shard draws players away from the last, and tavern talk and news need company.
 - **C7. Regular players will come to recognize the paths.** With 3 or 4, a path returns after a few shards, and an AI can tell which one it is on from the first clues. Places, tellers and riddles still differ. More paths can be added later.
+
+- **C8. The database server is shared.** Restarting it, filling its disk or overloading it takes down the game and the other sites together, and dev and prod share it too. Connection limits for the game's logins reduce this. Heavy queries aren't limited.
 
 ## Topics the plan doesn't cover
 
@@ -33,7 +35,8 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 
 Written into the design without an explicit decision. Confirm or change each one, then delete it.
 
-- **E3. Loopback ports `8090` and `5433`** for both environments. No container on the staging server used `8090` when it was checked. Still to check: `5433`, and programs outside Docker for both.
+- **E3. Loopback port `8090`** for both environments. No container on the staging server used it when it was checked. Still to check: programs outside Docker.
 - **E4. The environments are called `dv` and `prod`.**
 - **E5. Players reach prod directly,** through the server's existing Apache and open web ports, like the other sites it hosts. The domain's public record shows the home network's address, as theirs already do.
 - **E8. The preview shard stays open** after the race starts, like any older shard, and its characters don't move to the race.
+- **E9. Containers can reach the server's MySQL** at `host.docker.internal`, and appear there with a `172.` address. That needs MySQL to listen on more than one address and the firewall to allow it. MySQL's `bind_address` shows the first.
