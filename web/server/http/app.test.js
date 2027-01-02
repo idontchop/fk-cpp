@@ -31,9 +31,10 @@ test('/api/health survives a database that is not set, refuses, or never answers
   }
 });
 test('errors answer with a fixed code and never the reason', async t => {
-  const { app } = setup(t); app.get('/broken', async () => { throw new Error('secret detail'); }); app.get('/refused', async () => fail('bad_request')); app.post('/json', async () => 'ok');
+  const { app } = setup(t); app.get('/broken', async () => { throw new Error('secret detail'); }); app.get('/refused', async () => fail('bad_request')); app.get('/mistyped', async () => fail('bad_requst')); app.post('/json', async () => 'ok');
   const ask = async o => { const r = await app.inject(o); return [r.statusCode, r.json()]; };
   assert.deepEqual(await ask('/broken'), [500, { error: 'server_error' }]);
+  assert.deepEqual(await ask('/mistyped'), [500, { error: 'server_error' }]);
   assert.deepEqual(await ask('/refused'), [400, { error: 'bad_request' }]);
   assert.deepEqual(await ask({ method: 'POST', url: '/json', headers: { 'content-type': 'application/json' }, body: '{oops' }), [400, { error: 'bad_request' }]);
   for (const url of ['/nowhere', '/api/nowhere', '/../package.json', '/%2e%2e/package.json']) assert.equal((await app.inject(url)).statusCode >= 400, true, url);
