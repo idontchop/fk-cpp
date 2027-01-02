@@ -37,6 +37,7 @@ test('errors answer with a fixed code and never the reason', async t => {
   assert.deepEqual(await ask('/refused'), [400, { error: 'bad_request' }]);
   assert.deepEqual(await ask({ method: 'POST', url: '/json', headers: { 'content-type': 'application/json' }, body: '{oops' }), [400, { error: 'bad_request' }]);
   for (const url of ['/nowhere', '/api/nowhere', '/../package.json', '/%2e%2e/package.json']) assert.equal((await app.inject(url)).statusCode >= 400, true, url);
+  assert.deepEqual(await ask('/%zz'), [400, { error: 'bad_request' }]);
   assert.deepEqual(await ask('/api/nowhere'), [404, { error: 'not_found' }]);
 });
 test('stopping closes the database', async t => { const { app, closed } = setup(t); await app.ready(); await app.close(); assert.deepEqual(closed, [true]); });

@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import fastify, { LogController } from 'fastify';
 import files from '@fastify/static';
 import { health } from '../services/health.js';
-import { handleErrors } from './errors.js';
+import { answerError, handleErrors } from './errors.js';
 
 export function buildApp({ commit, page, clock, openDatabase, logger = true }) {
   // Fastify's own request log holds the whole address, which will carry Google's answer at sign-in. The line below holds the route instead.
-  const app = fastify({ logger, logController: new LogController({ disableRequestLogging: true }), bodyLimit: 16 * 1024 });
+  const app = fastify({ logger, logController: new LogController({ disableRequestLogging: true }), bodyLimit: 16 * 1024, frameworkErrors: answerError });
   const database = openDatabase(app.log);
   app.decorate('clock', clock);
   app.addHook('onResponse', async (request, reply) => request.log.info({ method: request.method, route: request.routeOptions.url, status: reply.statusCode, ms: Math.round(reply.elapsedTime) }, 'answered'));

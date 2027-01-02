@@ -22,7 +22,6 @@ IDs are stable; don't renumber them or reuse the IDs of deleted entries.
 - **C5. Everything depends on Google sign-in.** If Google is down or closes the client, nobody can start a new session, and a player who loses their Google account loses their characters. A second provider would reduce this.
 - **C6. Older shards may empty out.** Each new shard draws players away from the last, and tavern talk and news need company.
 - **C7. Regular players will come to recognize the paths.** With 3 or 4, a path returns after a few shards, and an AI can tell which one it is on from the first clues. Places, tellers and riddles still differ. More paths can be added later.
-
 - **C8. The database server is shared.** Restarting it, filling its disk or overloading it takes down the game and the other sites together, and dev and prod share it too. Connection limits for the game's logins reduce this. Heavy queries aren't limited.
 
 ## Topics the plan doesn't cover
@@ -39,4 +38,4 @@ Written into the design without an explicit decision. Confirm or change each one
 - **E4. The environments are called `dv` and `prod`.**
 - **E5. Players reach prod directly,** through the server's existing Apache and open web ports, like the other sites it hosts. The domain's public record shows the home network's address, as theirs already do.
 - **E8. The preview shard stays open** after the race starts, like any older shard, and its characters don't move to the race.
-- **E9. Containers can reach the server's MySQL** at `host.docker.internal`, and appear there with a `172.` address. That needs MySQL to listen on more than one address and the firewall to allow it. MySQL's `bind_address` shows the first.
+- **E9. Containers can reach the server's MySQL** at `host.docker.internal`, and appear there with an address in `172.16.0.0/12`. That needs MySQL to listen on more than one address and the firewall to allow it. MySQL's `bind_address` shows the first.

@@ -31,7 +31,7 @@ erDiagram
 - **IDs** are UUIDs in `BINARY(16)`, except numbered rows that never leave the server. Hashes are `BINARY(32)`. Times are `DATETIME(3)` in UTC. A game day is a `DATE`: the one it began on, at [4 a.m.](./README.md#the-nightly-reset)
 - **Game data isn't in the database.** Monsters, weapons, spells, practical jokes and ordinary dialogue are files in the repository. Tables hold only their short names. The exception is the [storyline](#storyline), which can grow without a release.
 - **Limits come from the original,** such as 60,000 coins or 10 spells, and are `CHECK` constraints.
-- **Tables are InnoDB,** which has transactions and foreign keys. Text is `utf8mb4` and compared ignoring case and accents, so `Jose` and `José` are the same name.
+- **Tables are InnoDB,** which has transactions and foreign keys. Text is `utf8mb4` and compared ignoring case and accents, so `Jose` and `José` are the same name. `identity.subject` is compared exactly, so two people's IDs never match.
 - **"Only one" rules that depend on a state,** such as one open visit per player, use a generated column that is empty when the rule doesn't apply, with a unique index. MySQL has no partial indexes.
 - **Text from players** is stored as typed, with a length limit, and is never treated as HTML.
 
@@ -143,7 +143,7 @@ Coins sent in a letter leave the sender when it is sent, and reach the other pla
 
 `migration` (`number`, `name`, `applied_at`) lists the migrations that have run.
 
-MySQL saves each table change at once and can't undo it, so a migration that fails partway leaves its first changes behind. Each one therefore checks what is already there, and running it again finishes the job. A named lock (`GET_LOCK`) keeps two from running together.
+MySQL saves each table change at once and can't undo it, so a migration that fails partway leaves its first changes behind. Each one therefore checks what is already there, and running it again finishes the job. A named lock (`GET_LOCK`) keeps two from running together. Its name includes the database's, because every database on the server shares the same lock names.
 
 ## Changing it
 

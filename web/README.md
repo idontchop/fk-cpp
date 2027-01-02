@@ -10,7 +10,7 @@ This is a side project to practice working with AI agents. I intend to write vir
 
 A free-to-play version of the game that runs in any browser and saves each player's progress on my home server. The first public shard will be a preview of Hayward, and the race to defeat the king starts once the whole quest is ported. Playing with an AI is welcome: the plan is to let your own AI take your daily turns without you opening the site.
 
-The server doesn't exist yet. The [implementation plan](../implementation_plan.md) has the order it's built in. For now, progress is saved only in the browser you play in, so it won't follow you to another device, and clearing your browser data erases it.
+The server isn't online yet. The [implementation plan](../implementation_plan.md) has the order it's built in. For now, progress is saved only in the browser you play in, so it won't follow you to another device, and clearing your browser data erases it.
 
 ## What you can play so far
 
@@ -40,7 +40,7 @@ A few things are different on purpose:
 - The two fairies save you from your first death whenever it comes. In the original they came only during your first visit.
 - The thief option is left out. See [Ideas for later](#ideas-for-later).
 
-**Still to come,** once there is a server:
+**Still to come,** once the server plays the game:
 
 - Winning no longer wipes everyone's character. It opens a new [shard](#shards).
 - The storyline varies from shard to shard.
@@ -53,7 +53,7 @@ A few things are different on purpose:
 
 ## Working on it
 
-You need [Node.js](https://nodejs.org) 20.11 or newer. In this folder:
+You need [Node.js](https://nodejs.org) 22 or newer. In this folder:
 
 ```
 npm install
